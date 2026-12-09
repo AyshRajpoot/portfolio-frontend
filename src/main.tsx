@@ -7,7 +7,9 @@ import { Toaster } from "@/components/ui/toaster";
 import "./index.css";
 
 // In production the frontend and Express API are deployed separately.
-const backendUrl = String(import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
+const backendUrl = String(
+  import.meta.env.VITE_BACKEND_URL || "https://portfolio-backend-lovat-xi.vercel.app"
+).replace(/\/+$/, "");
 if (backendUrl && typeof window !== "undefined") {
   const nativeFetch = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
