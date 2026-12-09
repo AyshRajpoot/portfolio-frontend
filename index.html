@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Ayesha — MERN Stack Developer Portfolio" />
+    <title>Ayesha — Portfolio</title>
+    <script>
+      /* Admin theme tokens — first paint se pehle localStorage se apply
+         (purane color ka flash na ho). Values AdminShell persist karta hai. */
+      (function () {
+        try {
+          var t = JSON.parse(localStorage.getItem("pf-admin-tokens") || "null");
+          if (t && t.accent) {
+            var s = document.documentElement.style;
+            s.setProperty("--admin-accent", t.accent);
+            s.setProperty("--admin-accent-dark", t.accentDark);
+            s.setProperty("--admin-accent-fg", t.fg);
+            s.setProperty("--admin-fg-muted", t.fgMuted);
+            s.setProperty("--admin-fg-soft", t.fgSoft);
+            s.setProperty("--admin-hover", t.hover);
+            s.setProperty("--admin-active", t.active);
+            s.setProperty("--admin-badge", t.badge);
+            s.setProperty("--primary", t.accent);
+            s.setProperty("--primary-foreground", t.fg);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
