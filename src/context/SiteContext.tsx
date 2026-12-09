@@ -7,6 +7,7 @@ import type { SitePayload } from "@/lib/types";
 interface SiteContextValue {
   payload: SitePayload | null;
   loading: boolean;
+  error: boolean;
   reload: () => Promise<void>;
 }
 
@@ -21,6 +22,7 @@ export function useSite(): SiteContextValue {
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [payload, setPayload] = useState<SitePayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const lastUpd = useRef<string | null>(null);
 
   const fetchPayload = useCallback(async () => {
@@ -29,10 +31,11 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const j: SitePayload = await res.json();
         setPayload(j);
+        setError(false);
         lastUpd.current = j.updatedAt ?? null;
-      }
+      } else setError(true);
     } catch {
-      /* network fail — purana data rehne dein */
+      setError(true);
     }
     setLoading(false);
   }, []);
@@ -75,7 +78,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [fetchPayload]);
 
   return (
-    <SiteContext.Provider value={{ payload, loading, reload }}>
+    <SiteContext.Provider value={{ payload, loading, error, reload }}>
       {children}
     </SiteContext.Provider>
   );
