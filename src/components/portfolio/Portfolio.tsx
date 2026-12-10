@@ -770,7 +770,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .cbtn{position:absolute;top:42%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--brd);color:var(--txt);z-index:6;cursor:pointer;font-size:.8rem;transition:.25s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .pf-root .cbtn:hover{background:var(--acc);color:#06121f}
 .pf-root .cprev{left:8px}.pf-root .cnext{right:8px}
-.pf-root .cdots{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;max-width:none;flex-wrap:nowrap;white-space:nowrap;justify-content:center}
+.pf-root .cdots{display:flex;gap:6px;z-index:6;max-width:none;flex-wrap:wrap;white-space:normal;justify-content:center;padding:12px 10px;background:var(--card)}
 .pf-root .cdots span{width:7px;height:7px;border-radius:6px;background:rgba(255,255,255,.3);cursor:pointer;transition:.25s;flex-shrink:0}
 .pf-root .cdots span.on{background:var(--acc);width:18px}
 .pf-root .cnt{position:absolute;top:8px;left:8px;background:var(--bg);padding:2px 10px;border-radius:20px;font-size:.64rem;z-index:6;color:var(--txt)}
