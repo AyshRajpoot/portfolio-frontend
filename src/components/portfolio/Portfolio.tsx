@@ -540,21 +540,21 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                     <h3>{p.title}</h3>
                     {p.subtitle && <div className="sub">{p.subtitle}</div>}
                     <p>{renderBold(projectDescription(p.title, p.description))}</p>
-                    {p.links.length > 0 && (
-                      <div className="flinks">
-                        {p.links.map((l, j) => (
-                          <a key={j} href={l.href} target="_blank" rel="noopener" className="fl fm">
-                            <i className={l.icon || "fa-solid fa-arrow-up-right-from-square"}></i> {l.label}
-                          </a>
-                        ))}
-                      </div>
-                    )}
                     {p.tags.length > 0 && (
                       <div className="tags">
                         {p.tags.map((tg, j) => (
                           <span className="tag" key={j}>
                             <i className={tg.icon || "fa-solid fa-code"}></i> {tg.label}
                           </span>
+                        ))}
+                      </div>
+                    )}
+                    {p.links.length > 0 && (
+                      <div className="flinks">
+                        {p.links.map((l, j) => (
+                          <a key={j} href={l.href} target="_blank" rel="noopener" className="fl fm">
+                            <i className={l.icon || "fa-solid fa-arrow-up-right-from-square"}></i> {l.label}
+                          </a>
                         ))}
                       </div>
                     )}
