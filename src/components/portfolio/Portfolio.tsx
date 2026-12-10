@@ -111,7 +111,6 @@ function Carousel({
         <div className="ctrack">
           <div className="slide">
             <div className="ph"><i className={icon}></i><span>Screenshots Coming Soon</span></div>
-            <div className="scap">{alt}</div>
           </div>
         </div>
       </div>
@@ -136,7 +135,6 @@ function Carousel({
         {images.map((img, i) => (
           <div className="slide" key={i}>
             <img src={img.url} alt={img.caption || alt} loading="lazy" onClick={() => onOpen(i)} />
-            <div className="scap">{img.caption || alt}</div>
           </div>
         ))}
       </div>
@@ -771,7 +769,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .ph{flex:1;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);background:var(--card2);padding:20px;text-align:center}
 .pf-root .ph i{font-size:2.4rem;color:var(--acc);opacity:.85}
 .pf-root .ph span{font-size:.8rem}
-.pf-root .scap{background:var(--card);border-top:1px solid var(--brd);padding:8px 12px 30px;font-size:.74rem;color:var(--mut);text-align:center}
 .pf-root .cbtn{position:absolute;top:42%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--brd);color:var(--txt);z-index:6;cursor:pointer;font-size:.8rem;transition:.25s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .pf-root .cbtn:hover{background:var(--acc);color:#06121f}
 .pf-root .cprev{left:8px}.pf-root .cnext{right:8px}
