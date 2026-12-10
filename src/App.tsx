@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import HomePage from "./views/HomePage";
 import CvPage from "./views/CvPage";
 import { useSite } from "./context/SiteContext";
-import { AdminPageSkeleton } from "@/components/ui/skeletons";
 
 // Admin bundle is lazy-loaded: the public portfolio never fetches it.
 const AdminSection = lazy(() => import("./views/admin/AdminSection"));
@@ -32,11 +31,7 @@ export default function App() {
 }
 
 function AdminBoot() {
-  return (
-    <div className="admin-root min-h-screen bg-[#070d1b] p-4 text-slate-200 sm:p-6">
-      <AdminPageSkeleton />
-    </div>
-  );
+  return <div className="admin-login-shell min-h-screen" aria-label="Loading admin login" />;
 }
 
 function TopLoader() {

@@ -330,6 +330,38 @@
   color: var(--admin-on-primary, #fff);
 }
 
+.admin-login-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, #fb7185 45%, transparent);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fda4af;
+  background: color-mix(in srgb, #e11d48 13%, transparent);
+}
+
+.admin-login-message.is-locked {
+  animation: admin-lock-pulse 1.8s ease-in-out infinite;
+}
+
+.admin-login-countdown {
+  flex: 0 0 auto;
+  min-width: 58px;
+  border-radius: 8px;
+  padding: 5px 7px;
+  text-align: center;
+  color: #fff;
+  background: #be123c;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes admin-lock-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, #fb7185 20%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, #fb7185 8%, transparent); }
+}
+
 .admin-root .text-sm {
   font-size: .9375rem;
   line-height: 1.45;

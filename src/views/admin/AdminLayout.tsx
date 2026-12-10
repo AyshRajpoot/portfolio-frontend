@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminProvider, useAdmin } from "@/components/admin/context";
-import { AdminLoginSkeleton, AdminPageSkeleton } from "@/components/ui/skeletons";
+import { AdminPageSkeleton } from "@/components/ui/skeletons";
 import { useSite } from "@/context/SiteContext";
 import { getAdminTokens, applyTokensToDom, persistTokens, getShellTokens } from "@/lib/adminTheme";
 import {
@@ -161,9 +161,7 @@ export default function AdminLayout() {
     return () => window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  if (authed === null) {
-    return <AdminLoginSkeleton />;
-  }
+  if (authed === null) return <LoginForm onOk={() => setAuthed(true)} />;
 
   if (!authed) return <LoginForm onOk={() => setAuthed(true)} />;
 
@@ -183,9 +181,24 @@ function LoginForm({ onOk }: { onOk: () => void }) {
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      setCooldownSeconds(remaining);
+      if (!remaining) setCooldownUntil(0);
+    };
+    tick();
+    if (!cooldownUntil) return;
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownUntil]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cooldownSeconds > 0 || busy) return;
     if (!email.trim() || !pw) {
       setError("Email and password are required.");
       return;
@@ -200,7 +213,22 @@ function LoginForm({ onOk }: { onOk: () => void }) {
         body: JSON.stringify({ email: email.trim(), password: pw }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "Login failed");
+      if (!res.ok) {
+        if (res.status === 429) {
+          const retry = Number(j.retry || res.headers.get("Retry-After") || 300);
+          setCooldownUntil(Date.now() + retry * 1000);
+          setError(j.error || "Too many incorrect attempts.");
+        } else {
+          const remaining = Number.isFinite(Number(j.remaining)) ? Number(j.remaining) : null;
+          setError(
+            remaining !== null
+              ? `${j.error || "Incorrect email or password"} — ${remaining} attempts remaining.`
+              : (j.error || "Login failed")
+          );
+        }
+        setBusy(false);
+        return;
+      }
       // Keep the bearer token for admin API calls. The httpOnly cookie set by
       // the server remains the primary session.
       setAdminToken(j.token);
@@ -267,16 +295,23 @@ function LoginForm({ onOk }: { onOk: () => void }) {
           </button>
         </div>
         {error && (
-           <p id="admin-login-error" role="alert" className="text-xs leading-relaxed text-rose-400">
-            {error}
-          </p>
-        )}
+           <div id="admin-login-error" role="alert" className={`admin-login-message text-xs leading-relaxed ${cooldownSeconds ? "is-locked" : ""}`}>
+             <span>{error}</span>
+             {cooldownSeconds > 0 && (
+               <strong className="admin-login-countdown">
+                 {Math.floor(cooldownSeconds / 60)}:{String(cooldownSeconds % 60).padStart(2, "0")}
+               </strong>
+             )}
+           </div>
+         )}
         <button
           type="submit"
-          disabled={busy}
+           disabled={busy || cooldownSeconds > 0}
            className="admin-login-submit inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-medium shadow-sm transition hover:opacity-90 disabled:opacity-60"
         >
-          {busy ? "Checking..." : "Login"}
+           {cooldownSeconds > 0
+             ? `Blocked · ${Math.floor(cooldownSeconds / 60)}:${String(cooldownSeconds % 60).padStart(2, "0")}`
+             : busy ? "Checking..." : "Login"}
         </button>
          <Link to="/" className="admin-login-back block text-center text-xs hover:underline">
           &larr; Back to portfolio

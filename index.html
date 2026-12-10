@@ -31,6 +31,20 @@
     </script>
   </head>
   <body>
+    <script>
+      /* Avoid a white first paint on direct /admin loads. React applies the
+         selected admin theme as soon as the site config is available. */
+      if (location.pathname.startsWith("/admin")) {
+        document.documentElement.style.setProperty("--background", "#070d1b");
+        document.documentElement.style.setProperty("--foreground", "#f8fafc");
+        document.documentElement.style.setProperty("--card", "#101a2f");
+        document.documentElement.style.setProperty("--card-foreground", "#f8fafc");
+        document.documentElement.style.setProperty("--border", "#263653");
+        document.documentElement.style.setProperty("--input", "#263653");
+        document.documentElement.style.setProperty("--admin-primary", "#2563eb");
+        document.documentElement.style.setProperty("--admin-accent-2", "#6244e0");
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
