@@ -835,7 +835,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .cform-details i{width:14px;color:var(--acc);text-align:center}
 .pf-root .cform-details p:first-child span{font-size:.7rem;letter-spacing:.04em}
 .pf-root .cform-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pf-root .cform-fields label{display:block;color:var(--acc);font-size:.72rem;font-weight:600;margin-bottom:2px}
+.pf-root .cform-fields label{display:block;color:var(--acc);font-size:.72rem;font-weight:600;margin-top:14px;margin-bottom:6px}
+.pf-root .cform-fields>.cform-grid{margin-top:14px}
 .pf-root .cfin{width:100%;background:var(--bg2);border:1px solid var(--brd);border-radius:12px;padding:12px 14px;color:var(--txt);font-size:.88rem;font-family:inherit;margin-bottom:12px;transition:.2s}
 .pf-root .cfin::placeholder{color:var(--mut);opacity:.75}
 .pf-root .cfin:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
