@@ -785,7 +785,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .feat .sub{color:var(--acc);font-size:.83rem;font-weight:600;margin-bottom:10px}
 .pf-root .feat p{color:var(--mut);font-size:.88rem;line-height:1.65;min-height:4.8em;margin-bottom:14px}
 .pf-root .feat p b{color:var(--txt)}
-.pf-root .flinks{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pf-root .flinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;margin-bottom:0;clear:both}
 .pf-root .fl{display:inline-flex;align-items:center;gap:8px;padding:9px 17px;border-radius:12px;font-size:.8rem;font-weight:600;transition:.25s;max-width:100%}
 .pf-root .fl i{flex-shrink:0}
 .pf-root .fm{background:var(--acc);color:#fff;font-weight:700}
