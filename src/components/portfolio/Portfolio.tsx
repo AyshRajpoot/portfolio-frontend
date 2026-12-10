@@ -549,11 +549,9 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                     )}
                     {p.links.length > 0 && (
                       <div className="flinks">
-                        {p.links.map((l, j) => (
-                          <a key={j} href={l.href} target="_blank" rel="noopener" className="fl fm">
-                            <i className={l.icon || "fa-solid fa-arrow-up-right-from-square"}></i> {l.label}
-                          </a>
-                        ))}
+                        <a href={p.links[0].href} target="_blank" rel="noopener" className="fl fm">
+                          <i className="fa-solid fa-arrow-up-right-from-square"></i> Visit Website
+                        </a>
                       </div>
                     )}
                   </div>
