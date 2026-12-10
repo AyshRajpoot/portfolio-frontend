@@ -65,10 +65,13 @@ export function installAdminFetch(): void {
 
     const method = (init?.method || "GET").toUpperCase();
     const isMutation = method !== "GET" && method !== "HEAD";
+    const isReorder = /\/api\/admin\/reorder(\/|\?|$)/.test(url);
     const operation = /\/media(\/|\?|$)/.test(url)
       ? "Uploading to Cloudinary..."
       : "Processing...";
-    if (isMutation) {
+    // Reordering is an immediate drag/arrow interaction. Do not cover the
+    // admin panel with the global processing overlay while it saves.
+    if (isMutation && !isReorder) {
       window.dispatchEvent(new CustomEvent(ADMIN_OPERATION_START_EVENT, { detail: { operation } }));
     }
     try {
@@ -89,7 +92,7 @@ export function installAdminFetch(): void {
 
       return res;
     } finally {
-      if (isMutation) window.dispatchEvent(new Event(ADMIN_OPERATION_END_EVENT));
+      if (isMutation && !isReorder) window.dispatchEvent(new Event(ADMIN_OPERATION_END_EVENT));
     }
   };
 }
