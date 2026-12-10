@@ -210,18 +210,6 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               <span className="text-xs font-medium">{(visibilityOverrides[p.id] ?? p.visible !== false) ? "On" : "Off"}</span>
                <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
              </div>
-             {p.links[0]?.href && (
-               <a
-                 href={p.links[0].href}
-                 target="_blank"
-                 rel="noreferrer"
-                 className="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition hover:border-primary hover:bg-accent hover:text-primary"
-                 title={`Open ${p.title} live website`}
-               >
-                 <ExternalLink className="h-3.5 w-3.5" />
-                 View Live Site
-               </a>
-             )}
              <div className="ml-auto flex shrink-0 gap-1">
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
                 <ArrowUp className="h-4 w-4" />
@@ -233,9 +221,21 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                 <Pencil className="h-4 w-4" />
               </Button>
               <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(p)} aria-label="Delete">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+               <Trash2 className="h-4 w-4" />
+               </Button>
+             </div>
+             {p.links[0]?.href && (
+               <a
+                 href={p.links[0].href}
+                 target="_blank"
+                 rel="noreferrer"
+                 className="order-last inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition hover:border-primary hover:bg-accent hover:text-primary sm:order-none sm:w-auto"
+                 title={`Open ${p.title} live website`}
+               >
+                 <ExternalLink className="h-3.5 w-3.5" />
+                 View Live Site
+               </a>
+             )}
           </div>
         ))}
         {projects.length === 0 && (
