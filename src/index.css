@@ -121,31 +121,53 @@
   }
 }
 
-/* ── Custom scrollbar (shared by admin panel + public portfolio) ── */
+/* ── Animated glowing scrollbar (shared by admin panel + public portfolio) ── */
 html {
   scrollbar-width: thin;
   scrollbar-color: var(--admin-primary, var(--ring, #2563eb)) var(--background, #070d1b);
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
 }
 ::-webkit-scrollbar-track {
-  background: color-mix(in srgb, var(--background, #070d1b) 85%, var(--card, #101a2f));
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--admin-primary, #2563eb) 12%, transparent),
+      transparent 22%, transparent 78%,
+      color-mix(in srgb, var(--admin-accent-2, #6244e0) 12%, transparent)),
+    color-mix(in srgb, var(--background, #070d1b) 90%, var(--card, #101a2f));
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--admin-primary, #2563eb), var(--admin-accent-2, #6244e0));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--admin-accent-2, #6244e0) 70%, transparent),
+    var(--admin-primary, #60a5fa),
+    color-mix(in srgb, var(--admin-primary, #2563eb) 75%, #ffffff),
+    var(--admin-primary, #60a5fa),
+    color-mix(in srgb, var(--admin-accent-2, #6244e0) 70%, transparent)
+  );
+  background-size: 100% 260%;
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
+  animation: scrollbar-flow 3.4s ease-in-out infinite;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--admin-primary, #2563eb);
-  border: 2px solid transparent;
-  background-clip: padding-box;
+  background-size: 100% 360%;
+  animation-duration: 1.4s;
+  filter: brightness(1.18);
 }
 ::-webkit-scrollbar-corner {
   background: var(--background, #070d1b);
+}
+@keyframes scrollbar-flow {
+  0%, 100% { background-position: 50% 0%; }
+  50% { background-position: 50% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb { animation: none; }
 }
 
 .top-loader { position: fixed; inset: 0 0 auto; z-index: 9999; height: 3px; overflow: hidden; background: color-mix(in srgb, var(--admin-primary, #2563eb) 18%, transparent); }
