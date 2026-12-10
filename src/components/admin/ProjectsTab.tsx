@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import type { ProjectData, SiteData } from "@/lib/types";
-import { Pencil, Plus, Trash2, ArrowUp, ArrowDown, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, ArrowUp, ArrowDown, Upload, ExternalLink } from "lucide-react";
 import { TabShell, Field, IconInput, ImageUrlField, ListEditor } from "./parts";
 import { SectionVisibilityToggle } from "./SectionVisibilityToggle";
 
@@ -206,11 +206,23 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               <p className="truncate text-xs text-muted-foreground">{p.subtitle || p.divider}</p>
               <p className="text-[10px] text-muted-foreground">{p.images.length} images · {p.tags.length} tags</p>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
+             <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
               <span className="text-xs font-medium">{(visibilityOverrides[p.id] ?? p.visible !== false) ? "On" : "Off"}</span>
-              <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
-            </div>
-            <div className="ml-auto flex shrink-0 gap-1">
+               <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
+             </div>
+             {p.links[0]?.href && (
+               <a
+                 href={p.links[0].href}
+                 target="_blank"
+                 rel="noreferrer"
+                 className="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition hover:border-primary hover:bg-accent hover:text-primary"
+                 title={`Open ${p.title} live website`}
+               >
+                 <ExternalLink className="h-3.5 w-3.5" />
+                 View Live Site
+               </a>
+             )}
+             <div className="ml-auto flex shrink-0 gap-1">
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
                 <ArrowUp className="h-4 w-4" />
               </Button>
