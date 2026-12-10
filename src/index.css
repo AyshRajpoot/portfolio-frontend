@@ -121,6 +121,33 @@
   }
 }
 
+/* ── Custom scrollbar (shared by admin panel + public portfolio) ── */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-primary, var(--ring, #2563eb)) var(--background, #070d1b);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--background, #070d1b) 85%, var(--card, #101a2f));
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--admin-primary, #2563eb), var(--admin-accent-2, #6244e0));
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--admin-primary, #2563eb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: var(--background, #070d1b);
+}
+
 .top-loader { position: fixed; inset: 0 0 auto; z-index: 9999; height: 3px; overflow: hidden; background: color-mix(in srgb, var(--admin-primary, #2563eb) 18%, transparent); }
 .top-loader span { display: block; width: 38%; height: 100%; background: linear-gradient(90deg, var(--admin-primary, #2563eb), var(--admin-accent-2, #8b5cf6), var(--admin-primary, #2563eb)); box-shadow: 0 0 14px color-mix(in srgb, var(--admin-primary, #60a5fa) 55%, transparent); animation: top-loader-slide .42s ease-out forwards; }
 @keyframes top-loader-slide { from { transform: translateX(-110%); } to { transform: translateX(285%); } }

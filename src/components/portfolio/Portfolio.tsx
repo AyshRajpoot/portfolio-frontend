@@ -691,10 +691,11 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .alt{background:var(--bg2)}
 .pf-root .wrap{width:min(1100px,90%);margin:auto}
 .pf-root ::selection{background:var(--acc);color:#06121f}
-::-webkit-scrollbar{width:8px}
-::-webkit-scrollbar-track{background:var(--bg2)}
-::-webkit-scrollbar-thumb{background:var(--card2);border-radius:8px}
-::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:color-mix(in srgb,var(--bg) 85%,var(--card))}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--acc),var(--acc-d));border:2px solid transparent;background-clip:padding-box;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:var(--acc);border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-corner{background:var(--bg)}
 .pf-root #prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--acc);z-index:1002}
 .pf-root nav{position:fixed;top:0;left:0;right:0;z-index:1001;background:var(--bg);opacity:1;border-bottom:1px solid var(--brd)}
 .pf-root .nin{width:min(1100px,90%);margin:auto;display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
