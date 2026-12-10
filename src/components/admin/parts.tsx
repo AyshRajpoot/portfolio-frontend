@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { SectionVisibilityToggle } from "./SectionVisibilityToggle";
+import { ColorPicker } from "./ColorPicker";
 
 // ─── simple labeled field ───
 
@@ -41,16 +42,7 @@ export function ColorField({
 }) {
   return (
     <Field label={label}>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : "#000000"}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-md border bg-transparent"
-          aria-label={label}
-        />
-        <Input value={value} onChange={(e) => onChange(e.target.value)} className="font-mono text-xs" />
-      </div>
+      <ColorPicker label={label} value={value} onChange={onChange} />
     </Field>
   );
 }

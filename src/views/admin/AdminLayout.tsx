@@ -84,6 +84,7 @@ function applyAdminTheme(payload: SitePayload) {
   const primary = color("primary", "#2563eb");
   root.setProperty("--admin-primary", primary);
   root.setProperty("--admin-accent-2", tokens.accentDark);
+  root.setProperty("--sb-accent", primary);
   root.setProperty("--primary", primary);
   root.setProperty("--primary-foreground", "#ffffff");
   root.setProperty("--ring", primary);
@@ -161,7 +162,9 @@ export default function AdminLayout() {
     return () => window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  if (authed === null) return <LoginForm onOk={() => setAuthed(true)} />;
+  // Do not render the login fields while the existing session is being checked.
+  // This prevents a visible login-form flash on every refresh.
+  if (authed === null) return <AdminAuthLoading />;
 
   if (!authed) return <LoginForm onOk={() => setAuthed(true)} />;
 
@@ -173,6 +176,17 @@ export default function AdminLayout() {
 }
 
 // ─── LOGIN ───
+
+function AdminAuthLoading() {
+  return (
+    <div className="admin-root admin-login-shell flex min-h-screen items-center justify-center p-4" aria-label="Checking admin session">
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        Checking session...
+      </div>
+    </div>
+  );
+}
 
 function LoginForm({ onOk }: { onOk: () => void }) {
   const { toast } = useToast();

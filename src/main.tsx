@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { SiteProvider } from "./context/SiteContext";
 import { Toaster } from "@/components/ui/toaster";
+import { PageScrollbar } from "@/components/ui/PageScrollbar";
 import "./index.css";
 
 // In production the frontend and Express API are deployed separately.
@@ -29,6 +30,7 @@ createRoot(document.getElementById("root")!).render(
       <SiteProvider>
         <App />
         <Toaster />
+        <PageScrollbar />
       </SiteProvider>
     </BrowserRouter>
   </StrictMode>

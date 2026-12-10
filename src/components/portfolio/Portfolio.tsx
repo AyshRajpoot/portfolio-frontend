@@ -396,6 +396,51 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
     return () => spy.disconnect();
   }, [updatedAt]);
 
+  // Clean section URLs: /projects, /skills, etc. — no # fragments.
+  useEffect(() => {
+    const sectionIds = ["home", "projects", "skills", "about", "contact"];
+    const pathFor = (id: string) => `/${id}`;
+
+    const scrollTo = (id: string, behavior: ScrollBehavior = "smooth") => {
+      const target = document.getElementById(id);
+      if (!target) return false;
+      target.scrollIntoView({ behavior, block: "start" });
+      setActive(id);
+      return true;
+    };
+
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest("a[href^='#']");
+      if (!anchor || !document.querySelector(".pf-root")?.contains(anchor)) return;
+      const id = anchor.getAttribute("href")!.slice(1);
+      if (!sectionIds.includes(id) || !scrollTo(id)) return;
+      event.preventDefault();
+      window.history.pushState(null, "", pathFor(id));
+    };
+
+    const onPopState = () => {
+      const id = window.location.pathname.replace(/^\/+|\/+$/g, "");
+      if (sectionIds.includes(id)) scrollTo(id, "auto");
+      else window.scrollTo({ top: 0, behavior: "auto" });
+    };
+
+    // Direct load of /projects or /skills should land on that section.
+    const initial = window.location.pathname.replace(/^\/+|\/+$/g, "");
+    if (sectionIds.includes(initial)) requestAnimationFrame(() => scrollTo(initial, "auto"));
+    if (window.location.hash) {
+      const hashId = decodeURIComponent(window.location.hash.slice(1));
+      if (sectionIds.includes(hashId)) requestAnimationFrame(() => scrollTo(hashId, "auto"));
+      window.history.replaceState(null, "", pathFor(hashId));
+    }
+
+    document.addEventListener("click", onClick);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, []);
+
   // scroll progress + back to top
   useEffect(() => {
     const onScroll = () => {
@@ -409,13 +454,19 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Custom page scrollbar picks up the portfolio accent from the root element.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--sb-accent", t.acc);
+    return () => { document.documentElement.style.removeProperty("--sb-accent"); };
+  }, [t.acc]);
+
   // custom cursor effect removed — normal system cursor is used everywhere
 
   const heroButtons = config.hero.buttons;
 
   const cssVars = {
     "--bg": t.bg, "--bg2": t.bg2, "--card": t.card, "--card2": t.card2,
-    "--txt": t.txt, "--mut": t.mut, "--acc": t.acc, "--acc-d": t.accD,
+    "--txt": "#eef4fb", "--mut": "#9fb2c8", "--acc": t.acc, "--acc-d": t.accD,
     "--brd": hexToRgba(t.acc, 0.14),
     "--fh": `'${t.fontHeading}',sans-serif`, "--fb": `'${t.fontBody}',sans-serif`,
   } as React.CSSProperties;
@@ -691,13 +742,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .alt{background:var(--bg2)}
 .pf-root .wrap{width:min(1100px,90%);margin:auto}
 .pf-root ::selection{background:var(--acc);color:#06121f}
-::-webkit-scrollbar{width:11px;height:11px}
-::-webkit-scrollbar-track{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent 22%,transparent 78%,color-mix(in srgb,var(--acc) 12%,transparent)),color-mix(in srgb,var(--bg) 90%,var(--card));border-radius:999px}
-::-webkit-scrollbar-thumb{background:linear-gradient(180deg,color-mix(in srgb,var(--acc-d) 70%,transparent),var(--acc),color-mix(in srgb,var(--acc) 75%,#fff),var(--acc),color-mix(in srgb,var(--acc-d) 70%,transparent));background-size:100% 260%;border:2px solid transparent;background-clip:padding-box;border-radius:999px;animation:pf-scrollbar-flow 3.4s ease-in-out infinite}
-::-webkit-scrollbar-thumb:hover{background-size:100% 360%;animation-duration:1.4s;filter:brightness(1.18)}
-::-webkit-scrollbar-corner{background:var(--bg)}
-@keyframes pf-scrollbar-flow{0%,100%{background-position:50% 0%}50%{background-position:50% 100%}}
-@media(prefers-reduced-motion:reduce){::-webkit-scrollbar-thumb{animation:none}}
+
 .pf-root #prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--acc);z-index:1002}
 .pf-root nav{position:fixed;top:0;left:0;right:0;z-index:1001;background:var(--bg);opacity:1;border-bottom:1px solid var(--brd)}
 .pf-root .nin{width:min(1100px,90%);margin:auto;display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
@@ -766,7 +811,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .car{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--brd);background:var(--card2);user-select:none;width:100%}
 .pf-root .ctrack{display:flex;transition:transform .6s cubic-bezier(.4,0,.2,1)}
 .pf-root .slide{flex:0 0 100%;min-width:100%;display:flex;flex-direction:column;overflow:hidden}
-.pf-root .slide img{display:block;width:100%;height:auto;max-height:min(62vh,560px);object-fit:contain;background:var(--card2);cursor:zoom-in}
+.pf-root .slide img{display:block;width:100%;height:auto;max-height:min(78vh,760px);object-fit:contain;background:var(--card2);cursor:zoom-in}
+@media(max-width:640px){.pf-root .slide img{max-height:none;object-fit:cover;aspect-ratio:4/3}}
 .pf-root .ph{flex:1;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);background:var(--card2);padding:20px;text-align:center}
 .pf-root .ph i{font-size:2.4rem;color:var(--acc);opacity:.85}
 .pf-root .ph span{font-size:.8rem}
@@ -781,8 +827,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .feat{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:26px;margin-bottom:72px;overflow:hidden}
 .pf-root .feat h3{font-size:1.2rem;margin-bottom:3px}
 .pf-root .feat .sub{color:var(--acc);font-size:.83rem;font-weight:600;margin-bottom:10px}
-.pf-root .feat p{color:var(--mut);font-size:.88rem;line-height:1.65;min-height:4.8em;margin-bottom:14px}
-.pf-root .feat p b{color:var(--txt)}
+.pf-root .feat p{color:#9fb2c8;font-size:.88rem;line-height:1.65;min-height:4.8em;margin-bottom:14px}
+.pf-root .feat p b{color:#eef4fb}
 .pf-root .flinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;margin-bottom:0;clear:both}
 .pf-root .fl{display:inline-flex;align-items:center;gap:8px;padding:9px 17px;border-radius:12px;font-size:.8rem;font-weight:600;transition:.25s;max-width:100%}
 .pf-root .fl i{flex-shrink:0}
@@ -930,8 +976,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .nin{justify-content:flex-start}
   .pf-root #ham{display:flex;align-items:center;justify-content:flex-start;width:28px;padding:0}
   .pf-root .logo{margin-left:6px}
-  .pf-root #menu{position:fixed;top:64px;right:-100%;flex-direction:column;background:var(--bg2);width:min(290px,80%);height:100vh;height:100dvh;padding:26px 22px calc(26px + env(safe-area-inset-bottom));gap:6px;transition:.35s;border-left:1px solid var(--brd);align-items:stretch;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .pf-root #menu.open{right:0;box-shadow:-24px 0 60px rgba(0,0,0,.55)}
+  .pf-root #menu{position:fixed;top:64px;left:-100%;flex-direction:column;background:var(--bg2);width:min(290px,80%);height:100vh;height:100dvh;padding:26px 22px calc(26px + env(safe-area-inset-bottom));gap:6px;transition:.35s;border-right:1px solid var(--brd);align-items:stretch;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .pf-root #menu.open{left:0;box-shadow:24px 0 60px rgba(0,0,0,.55)}
   .pf-root #menu li{width:100%}
   .pf-root #menu a{display:block;width:100%;font-size:.98rem;padding:11px 4px;border-bottom:1px solid var(--brd)}
   .pf-root #menu li:last-child a{border-bottom:none}

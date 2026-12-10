@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import type { SitePayload } from "@/lib/types";
+import { applyFaviconColor } from "@/lib/favicon";
 
 // ─── Site context — public payload (portfolio + admin dono) ───
 // 15s polling: admin save kare to site pe live update ho jaye.
@@ -20,6 +22,7 @@ export function useSite(): SiteContextValue {
 }
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
   const [payload, setPayload] = useState<SitePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -72,6 +75,15 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       document.title = payload.config.seo.title;
     }
   }, [payload?.config?.seo?.title]);
+
+  useEffect(() => {
+    const theme = payload?.config?.theme;
+    const admin = (theme as (typeof theme & { adminAppearance?: { faviconColor?: string; primary?: string } }) | undefined)?.adminAppearance;
+    const color = location.pathname.startsWith("/admin")
+      ? admin?.faviconColor || admin?.primary
+      : theme?.faviconColor || theme?.acc;
+    applyFaviconColor(color);
+  }, [location.pathname, payload?.config?.theme?.faviconColor, payload?.config?.theme?.acc, payload?.config?.theme]);
 
   const reload = useCallback(async () => {
     await fetchPayload();

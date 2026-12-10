@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="theme-color" content="#070d1b" />
+    <link rel="icon" type="image/png" href="https://res.cloudinary.com/erspxhnu/image/upload/v1796899673/android-chrome-512x512.png" />
+    <link rel="apple-touch-icon" href="https://res.cloudinary.com/erspxhnu/image/upload/v1796899673/android-chrome-512x512.png" />
     <title>Admin Login — Ayesha Portfolio</title>
     <style>
       :root {
@@ -129,13 +131,19 @@
       }
       .back:hover { color: var(--text); text-decoration: underline; }
       .foot { margin: 22px 0 0; text-align: center; font-size: 10.5px; color: var(--muted); opacity: 0.75; }
+      #auth-loading { display: none; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+      #auth-loading .spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      body.auth-checking .card { display: none; }
+      body.auth-checking #auth-loading { display: flex; }
       @media (max-width: 420px) {
         .card { padding: 26px 20px; border-radius: 16px; }
         body { padding: 14px; }
       }
     </style>
   </head>
-  <body>
+  <body class="auth-checking">
+    <div id="auth-loading" aria-label="Checking admin session"><span class="spinner"></span>Checking session...</div>
     <main class="card">
       <div class="mark" aria-hidden="true">A</div>
       <h1>Portfolio Admin</h1>
@@ -198,13 +206,34 @@
           return next.indexOf("/admin") === 0 ? next : "/admin";
         }
 
+        // Apply the saved favicon color before the login screen is shown.
+        fetch("/api/config", { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) {
+            var theme = j && j.config && j.config.theme;
+            var admin = theme && theme.adminAppearance;
+            var color = admin && (admin.faviconColor || admin.primary);
+            if (!/^#[0-9a-f]{6}$/i.test(color || "")) return;
+            var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="' + color + '"/><path d="M16 49 28.8 15h6.4L48 49h-7.2l-2.7-7.8H25.8L23.2 49H16Zm12-14h8l-4-12-4 12Z" fill="#fff"/></svg>';
+            var href = "data:image/svg+xml," + encodeURIComponent(svg);
+            document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function (link) {
+              link.href = href;
+              if (link.rel.toLowerCase() === "icon") link.type = "image/svg+xml";
+            });
+          })
+          .catch(function () {});
+
         // Already signed in? Go straight to the requested admin page.
         fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
           .then(function (r) { return r.json(); })
-          .then(function (j) {
-            if (j && j.authenticated) location.replace(nextPath());
+         .then(function (j) {
+            if (j && j.authenticated) {
+              location.replace(nextPath());
+              return;
+            }
+            document.body.classList.remove("auth-checking");
           })
-          .catch(function () {});
+          .catch(function () { document.body.classList.remove("auth-checking"); });
 
         peek.addEventListener("click", function () {
           var showing = pw.type === "text";

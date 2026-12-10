@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAdmin } from "./context";
 import { THEME_PRESETS, type ThemeConfig } from "@/lib/types";
 import { hexToHsl, shadeOf } from "@/lib/shade";
+import { ColorPanel, ColorPopover } from "./ColorPicker";
 
 // ─── Theme Colors panel — SINGLE picker (sidebar ke andar) ───
 // Ye picker config.theme.acc change karta hai = portfolio accent + admin UI
@@ -18,6 +19,7 @@ export function SidebarThemeColors() {
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     setOpen(localStorage.getItem("pf-admin-themepanel") !== "0");
@@ -30,6 +32,10 @@ export function SidebarThemeColors() {
     });
 
   const theme = payload?.config?.theme;
+
+  useEffect(() => {
+    if (theme?.acc) setDraft(theme.acc);
+  }, [theme?.acc]);
 
   // Current accent kis color family (preset) se belong karta hai — hue proximity se
   const family = useMemo(() => {
@@ -153,26 +159,32 @@ export function SidebarThemeColors() {
             })}
           </div>
 
-          {/* fully custom color */}
-          <label
-            className="flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-[10px]"
-            style={{ borderColor: "var(--admin-badge)", background: "rgba(0,0,0,0.12)" }}
-            title="Pick a custom accent color"
+          {/* fully custom color — same visual picker as everywhere else */}
+          <ColorPopover
+            align="end"
+            trigger={
+              <button
+                type="button"
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-[10px]"
+                style={{ borderColor: "var(--admin-badge)", background: "rgba(0,0,0,0.12)" }}
+                title="Pick a custom accent color"
+              >
+                <span
+                  className="h-4 w-4 rounded border"
+                  style={{ background: /^#[0-9a-fA-F]{6}$/.test(draft) ? draft : theme.acc }}
+                />
+                Custom color
+                <span className="ml-auto font-mono opacity-80">{draft || theme.acc}</span>
+                {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+              </button>
+            }
           >
-            <input
-              type="color"
-              value={/^#[0-9a-fA-F]{6}$/.test(theme.acc) ? theme.acc : "#000000"}
-              disabled={busy}
-              onChange={(e) => {
-                const v = e.target.value;
-                apply({ acc: v, accD: shadeOf(v, -12) }, `Custom accent ${v} — live update applied`);
-              }}
-              className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+            <ColorPanel
+              value={draft || theme.acc}
+              onChange={setDraft}
+              onCommit={(hex) => apply({ acc: hex, accD: shadeOf(hex, -12) }, `Custom accent ${hex} — live update applied`)}
             />
-            Custom color
-            <span className="ml-auto font-mono opacity-80">{theme.acc}</span>
-            {busy && <Loader2 className="h-3 w-3 animate-spin" />}
-          </label>
+          </ColorPopover>
         </div>
       )}
     </div>

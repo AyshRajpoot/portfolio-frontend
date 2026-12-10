@@ -13,6 +13,7 @@ export interface ThemeConfig {
   fontBody: string;
   cursor: boolean;
   animations: boolean;
+  faviconColor?: string;
   sectionVisibility?: Record<string, boolean>;
 }
 
