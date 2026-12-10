@@ -8,7 +8,7 @@ import "./index.css";
 
 // In production the frontend and Express API are deployed separately.
 const backendUrl = String(
-  import.meta.env.VITE_BACKEND_URL || "https://portfolio-backend-q6loji4t6-msayshrajpoot-5428.vercel.app"
+  import.meta.env.VITE_BACKEND_URL || "https://ayshraj-backend.vercel.app"
 ).replace(/\/+$/, "");
 if (backendUrl && typeof window !== "undefined") {
   const nativeFetch = window.fetch.bind(window);
