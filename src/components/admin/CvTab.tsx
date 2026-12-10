@@ -107,7 +107,7 @@ export function CvTab() {
       </Card>
 
       {/* contact + personal */}
-      <Card title="Contact & Personal Details" desc="CV header aur Personal Details section">
+      <Card title="Contact & Personal Details" desc="CV header and personal details section">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Email" required><Input required type="email" value={cv.contact.email} onChange={(e) => setContact({ email: e.target.value })} /></Field>
           <Field label="Phone"><Input value={cv.contact.phone} onChange={(e) => setContact({ phone: e.target.value })} /></Field>
@@ -121,7 +121,7 @@ export function CvTab() {
       </Card>
 
       {/* experience */}
-      <Card title="Experience" desc="Company, period, role aur kaam ki detail">
+      <Card title="Experience" desc="Company, period, role, and responsibilities">
         <ListEditor
           items={cv.experience}
           onChange={(experience) => set({ experience })}
@@ -139,7 +139,7 @@ export function CvTab() {
       </Card>
 
       {/* education */}
-      <Card title="Education" desc="Institute, degree, year aur marks/CGPA">
+      <Card title="Education" desc="Institute, degree, year, and marks/CGPA">
         <ListEditor
           items={cv.education}
           onChange={(education) => set({ education })}

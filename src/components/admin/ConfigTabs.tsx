@@ -156,7 +156,7 @@ export function NavbarTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="Navbar"
-      description="Logo, menu links aur CTA button"
+      description="Logo, menu links, and CTA button"
       onSave={() => save({ navbar: n })}
       saving={saving}
     >
@@ -164,12 +164,12 @@ export function NavbarTab({ config, reload }: TabProps) {
         <Field label="Logo Text" required>
           <Input required value={n.logoText} onChange={(e) => set({ logoText: e.target.value })} />
         </Field>
-        <Field label="Logo Suffix (highlighted)" hint="e.g. .dev — accent color me dikhega">
+        <Field label="Logo Suffix (highlighted)" hint="e.g. .dev — displayed in the accent color">
           <Input value={n.logoSuffix} onChange={(e) => set({ logoSuffix: e.target.value })} />
         </Field>
       </div>
 
-      <Field label="Menu Links" required hint="Kam az kam ek link zaroori hai">
+      <Field label="Menu Links" required hint="At least one link is required">
         <ListEditor
           items={n.links}
           onChange={(links) => set({ links })}
@@ -186,7 +186,7 @@ export function NavbarTab({ config, reload }: TabProps) {
 
       <div className="flex items-center gap-2 rounded-lg border p-3">
         <Switch checked={n.showCta} onCheckedChange={(v) => set({ showCta: v })} id="showcta" />
-        <label htmlFor="showcta" className="text-sm">CTA button dikhayein (Hire Me)</label>
+        <label htmlFor="showcta" className="text-sm">Show CTA button (Hire Me)</label>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -217,7 +217,7 @@ export function HeroTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="Hero Section"
-      description="Top section — badge, naam, typed roles, description, stats, photo, chips"
+      description="Top section — badge, name, typed roles, description, stats, photo, and chips"
       onSave={() => save({ hero: h })}
       saving={saving}
     >
@@ -235,7 +235,7 @@ export function HeroTab({ config, reload }: TabProps) {
         </div>
       </div>
 
-      <Field label="Typed Roles (typing animation)" required hint="These roles are typed in a loop — kam az kam ek role zaroori hai">
+  <Field label="Typed Roles (typing animation)" required hint="These roles are typed in a loop — at least one role is required">
         <StringListEditor
           items={h.roles}
           onChange={(roles) => set({ roles })}
@@ -304,7 +304,7 @@ export function HeroTab({ config, reload }: TabProps) {
         />
       </Field>
 
-      <Field label="Rotating Chips (photo ke neeche)">
+      <Field label="Rotating Chips (below the photo)">
         <ListEditor
           items={h.chips}
           onChange={(chips) => set({ chips })}
@@ -401,7 +401,7 @@ export function ContactTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="Contact Section"
-      description="Contact cards aur CTA box"
+      description="Contact cards and CTA box"
       onSave={() => save({ contact: c })}
       saving={saving}
     >
@@ -419,7 +419,7 @@ export function ContactTab({ config, reload }: TabProps) {
         </div>
       </div>
 
-      <Field label="Contact Cards" required hint="Kam az kam ek contact card zaroori hai">
+      <Field label="Contact Cards" required hint="At least one contact card is required">
         <ListEditor
           items={c.items}
           onChange={(items) => set({ items })}
@@ -489,7 +489,7 @@ export function FooterTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="Footer"
-      description="Social icons aur copyright text"
+      description="Social icons and copyright text"
       onSave={() => save({ footer: f })}
       saving={saving}
     >
@@ -527,7 +527,7 @@ export function SeoTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="SEO"
-      description="Browser tab title aur search description"
+      description="Browser tab title and search description"
       onSave={() => save({ seo: s })}
       saving={saving}
     >

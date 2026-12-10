@@ -182,7 +182,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
           <Button onClick={openNew} size="sm"><Plus className="mr-1 h-4 w-4" /> New Project</Button>
         </div>
 
-        <Field label="Section Heading (Projects ke upar)" required className="mb-4">
+              <Field label="Section Heading (displayed above Projects)" required className="mb-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Input value={head.label} onChange={(e) => setHead({ ...head, label: e.target.value })} placeholder="Label" />
             <Input required value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} placeholder="Title part 1" />
@@ -308,7 +308,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                 render={(item, update) => (
                   <div className="space-y-2">
                     <ImageUrlField label="" value={item.url} onChange={(v) => update({ ...item, url: v })} />
-                    <Input value={item.caption} onChange={(e) => update({ ...item, caption: e.target.value })} placeholder="Caption (slider ke neeche text)" />
+             <Input value={item.caption} onChange={(e) => update({ ...item, caption: e.target.value })} placeholder="Caption (text below the slide)" />
                   </div>
                 )}
               />

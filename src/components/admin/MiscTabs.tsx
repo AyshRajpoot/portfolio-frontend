@@ -130,7 +130,7 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
           <h2 className="text-xl font-semibold">Skills</h2>
           <Button onClick={openNew} size="sm"><Plus className="mr-1 h-4 w-4" /> New Category</Button>
         </div>
-        <Field label="Section Heading (Skills ke upar)" required className="mb-4">
+        <Field label="Section Heading (displayed above Skills)" required className="mb-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Input value={head.label} onChange={(e) => setHead({ ...head, label: e.target.value })} placeholder="Label" />
             <Input required value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} placeholder="Title part 1" />
@@ -177,7 +177,7 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
                 <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Backend Development" />
               </Field>
             </div>
-            <Field label="Skill Tags" required hint="Kam az kam ek skill zaroori hai">
+            <Field label="Skill Tags" required hint="At least one skill is required">
               <ListEditor
                 items={form.tags}
                 onChange={(tags) => setForm({ ...form, tags })}
@@ -412,7 +412,7 @@ export function PasswordTab() {
         </Field>
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <KeyRound className="h-3 w-3" /> Password change hone ke baad purane sessions logout ho jayenge.
+        <KeyRound className="h-3 w-3" /> Existing sessions will be signed out after the password is changed.
       </p>
     </TabShell>
   );
