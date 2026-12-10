@@ -286,6 +286,50 @@
   line-height: 1.55;
   font-family: var(--admin-font-body, Inter), Arial, sans-serif;
 }
+
+.admin-login-shell {
+  background:
+    radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--admin-primary, #2563eb) 16%, transparent), transparent 42%),
+    var(--background, #070d1b);
+  color: var(--foreground, #f8fafc);
+}
+
+.admin-login-card {
+  border-color: color-mix(in srgb, var(--admin-primary, #2563eb) 28%, var(--border, #263653));
+  background: color-mix(in srgb, var(--card, #101a2f) 94%, transparent);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--admin-primary, #2563eb) 14%, transparent);
+}
+
+.admin-login-icon {
+  background: color-mix(in srgb, var(--admin-primary, #2563eb) 18%, transparent);
+  color: var(--admin-primary, #60a5fa);
+}
+
+.admin-login-input {
+  border-color: var(--input, #263653);
+  background: color-mix(in srgb, var(--card, #101a2f) 72%, var(--background, #070d1b));
+  color: var(--foreground, #f8fafc);
+}
+
+.admin-login-input::placeholder,
+.admin-login-back {
+  color: var(--admin-fg-muted, #94a3b8);
+}
+
+.admin-login-eye {
+  color: var(--admin-fg-muted, #94a3b8);
+}
+
+.admin-login-eye:hover {
+  background: var(--admin-hover, rgba(255, 255, 255, .12));
+  color: var(--foreground, #f8fafc);
+}
+
+.admin-login-submit {
+  background: linear-gradient(135deg, var(--admin-primary, #2563eb), var(--admin-accent-2, #6244e0));
+  color: var(--admin-on-primary, #fff);
+}
+
 .admin-root .text-sm {
   font-size: .9375rem;
   line-height: 1.45;

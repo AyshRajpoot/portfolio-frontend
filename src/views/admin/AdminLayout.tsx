@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminProvider, useAdmin } from "@/components/admin/context";
-import { AdminPageSkeleton } from "@/components/ui/skeletons";
+import { AdminLoginSkeleton, AdminPageSkeleton } from "@/components/ui/skeletons";
+import { useSite } from "@/context/SiteContext";
 import { getAdminTokens, applyTokensToDom, persistTokens, getShellTokens } from "@/lib/adminTheme";
 import {
   adminFetch, clearAdminToken, setAdminToken, ADMIN_UNAUTHORIZED_EVENT,
@@ -59,10 +60,65 @@ const SEARCH_ALIASES: Record<string, string> = {
   "/admin/password": "security change password",
 };
 
+function applyAdminTheme(payload: SitePayload) {
+  const theme = payload.config.theme;
+  const custom = (theme as typeof theme & { adminAppearance?: Record<string, string | number> }).adminAppearance ?? {};
+  const color = (key: string, fallback: string) => String(custom[key] ?? fallback);
+  const tokens = getAdminTokens(String(custom.primary ?? "#2563eb"), "dark");
+  applyTokensToDom(tokens);
+  persistTokens(tokens);
+
+  const root = document.documentElement.style;
+  root.setProperty("--background", color("background", "#070d1b"));
+  root.setProperty("--foreground", color("text", "#f8fafc"));
+  root.setProperty("--card", color("surface", "#101a2f"));
+  root.setProperty("--card-foreground", color("text", "#f8fafc"));
+  root.setProperty("--popover", color("surface", "#101a2f"));
+  root.setProperty("--popover-foreground", color("text", "#f8fafc"));
+  root.setProperty("--muted", color("sidebar", "#0b1427"));
+  root.setProperty("--muted-foreground", color("mutedText", "#94a3b8"));
+  root.setProperty("--accent", color("surface", "#101a2f"));
+  root.setProperty("--accent-foreground", color("text", "#f8fafc"));
+  root.setProperty("--border", color("border", "#263653"));
+  root.setProperty("--input", color("border", "#263653"));
+  const primary = color("primary", "#2563eb");
+  root.setProperty("--admin-primary", primary);
+  root.setProperty("--admin-accent-2", tokens.accentDark);
+  root.setProperty("--primary", primary);
+  root.setProperty("--primary-foreground", "#ffffff");
+  root.setProperty("--ring", primary);
+  root.setProperty("--admin-header", color("header", "#0d1b3b"));
+  root.setProperty("--admin-sidebar", color("sidebar", "#0b1427"));
+  const shell = getShellTokens([
+    color("header", "#0d1b3b"),
+    color("sidebar", "#0b1427"),
+  ]);
+  root.setProperty("--admin-accent-fg", shell.fg);
+  root.setProperty("--admin-fg-muted", shell.fgMuted);
+  root.setProperty("--admin-fg-soft", shell.fgSoft);
+  root.setProperty("--admin-hover", shell.hover);
+  root.setProperty("--admin-active", shell.active);
+  root.setProperty("--admin-badge", shell.badge);
+  root.setProperty("--admin-surface", color("surface", "#101a2f"));
+  root.setProperty("--admin-radius", `${Number(custom.radius ?? 16)}px`);
+  root.setProperty("--admin-sidebar-width", `${Number(custom.sidebarWidth ?? 228)}px`);
+  root.setProperty("--admin-header-height", `${Number(custom.headerHeight ?? 80)}px`);
+  root.setProperty("--admin-font-body", `'${String(custom.bodyFont ?? theme.fontBody ?? "Inter")}'`);
+  root.setProperty("--admin-font-heading", `'${String(custom.headingFont ?? theme.fontHeading ?? "Sora")}'`);
+}
+
 // ─── Shell ───
 
 export default function AdminLayout() {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const { payload: sitePayload } = useSite();
+
+  // Apply the selected admin appearance before the login form is shown too.
+  // Previously this ran only inside PanelShell, so unauthenticated screens
+  // fell back to the global light theme.
+  useEffect(() => {
+    if (sitePayload?.config?.theme) applyAdminTheme(sitePayload);
+  }, [sitePayload?.config?.theme]);
 
   // Admin pages are private: keep them out of search engines and tab history.
   useEffect(() => {
@@ -106,11 +162,7 @@ export default function AdminLayout() {
   }, []);
 
   if (authed === null) {
-    return (
-      <div className="admin-root min-h-screen bg-[#070d1b] p-4 text-slate-200 sm:p-6">
-        <AdminPageSkeleton />
-      </div>
-    );
+    return <AdminLoginSkeleton />;
   }
 
   if (!authed) return <LoginForm onOk={() => setAuthed(true)} />;
@@ -163,14 +215,14 @@ function LoginForm({ onOk }: { onOk: () => void }) {
   };
 
   return (
-    <div className="admin-root flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="admin-root admin-login-shell flex min-h-screen items-center justify-center p-4">
       <form
         onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border bg-card p-6 shadow-lg sm:p-8"
+        className="admin-login-card w-full max-w-sm space-y-4 rounded-2xl border p-6 shadow-lg sm:p-8"
       >
         <div className="text-center">
-          <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            <KeyRound className="h-6 w-6 text-primary" />
+          <span className="admin-login-icon mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl">
+            <KeyRound className="h-6 w-6" />
           </span>
           <h1 className="text-lg font-semibold">Portfolio Admin</h1>
           <p className="text-sm text-muted-foreground">Enter your password</p>
@@ -187,7 +239,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
           autoCapitalize="off"
           spellCheck={false}
           aria-invalid={!!error}
-          className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+           className="admin-login-input flex h-11 w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <label htmlFor="admin-password" className="sr-only">Admin password</label>
         <div className="relative">
@@ -202,31 +254,31 @@ function LoginForm({ onOk }: { onOk: () => void }) {
             spellCheck={false}
             aria-invalid={!!error}
             aria-describedby={error ? "admin-login-error" : undefined}
-            className="flex h-11 w-full rounded-md border border-input bg-background py-2 pl-3 pr-11 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+             className="admin-login-input flex h-11 w-full rounded-md border py-2 pl-3 pr-11 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button
             type="button"
             onClick={() => setShowPw((v) => !v)}
             aria-label={showPw ? "Hide password" : "Show password"}
             aria-pressed={showPw}
-            className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground"
+             className="admin-login-eye absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md transition"
           >
             {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
         {error && (
-          <p id="admin-login-error" role="alert" className="text-xs leading-relaxed text-destructive">
+           <p id="admin-login-error" role="alert" className="text-xs leading-relaxed text-rose-400">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90 disabled:opacity-60"
+           className="admin-login-submit inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-medium shadow-sm transition hover:opacity-90 disabled:opacity-60"
         >
           {busy ? "Checking..." : "Login"}
         </button>
-        <Link to="/" className="block text-center text-xs text-muted-foreground hover:underline">
+         <Link to="/" className="admin-login-back block text-center text-xs hover:underline">
           &larr; Back to portfolio
         </Link>
       </form>
@@ -269,54 +321,10 @@ function PanelShell() {
   useEffect(() => {
     const acc = payload?.config?.theme?.acc;
     if (!acc) return;
-    const custom = (payload.config.theme as typeof payload.config.theme & { adminAppearance?: Record<string, string | number> }).adminAppearance ?? {};
-    const tokens = getAdminTokens(String(custom.primary ?? "#2563eb"), "dark");
-    applyTokensToDom(tokens);
-    persistTokens(tokens);
-    // Keep the editing canvas in the same visual language as the public site.
-    // These values are editable from Admin > Appearance.
+    applyAdminTheme(payload);
     const root = document.documentElement.style;
+    const custom = (payload.config.theme as typeof payload.config.theme & { adminAppearance?: Record<string, string | number> }).adminAppearance ?? {};
     const theme = payload.config.theme;
-    const color = (key: string, fallback: string) => String(custom[key] ?? fallback);
-    root.setProperty("--background", color("background", "#070d1b"));
-    root.setProperty("--foreground", color("text", "#f8fafc"));
-    root.setProperty("--card", color("surface", "#101a2f"));
-    root.setProperty("--card-foreground", color("text", "#f8fafc"));
-    root.setProperty("--popover", color("surface", "#101a2f"));
-    root.setProperty("--popover-foreground", color("text", "#f8fafc"));
-    root.setProperty("--muted", color("sidebar", "#0b1427"));
-    root.setProperty("--muted-foreground", color("mutedText", "#94a3b8"));
-    root.setProperty("--accent", color("surface", "#101a2f"));
-    root.setProperty("--accent-foreground", color("text", "#f8fafc"));
-    root.setProperty("--border", color("border", "#263653"));
-    root.setProperty("--input", color("border", "#263653"));
-    const primary = color("primary", "#2563eb");
-    root.setProperty("--admin-primary", primary);
-    root.setProperty("--admin-accent-2", tokens.accentDark);
-    root.setProperty("--primary", primary);
-    root.setProperty("--primary-foreground", "#ffffff");
-    root.setProperty("--ring", primary);
-    root.setProperty("--admin-header", color("header", "#0d1b3b"));
-    root.setProperty("--admin-sidebar", color("sidebar", "#0b1427"));
-    // Top bar/sidebar backgrounds are independent of the accent color, so
-    // their text needs its own contrast check (light presets used to make
-    // every nav item invisible).
-    const shell = getShellTokens([
-      color("header", "#0d1b3b"),
-      color("sidebar", "#0b1427"),
-    ]);
-    root.setProperty("--admin-accent-fg", shell.fg);
-    root.setProperty("--admin-fg-muted", shell.fgMuted);
-    root.setProperty("--admin-fg-soft", shell.fgSoft);
-    root.setProperty("--admin-hover", shell.hover);
-    root.setProperty("--admin-active", shell.active);
-    root.setProperty("--admin-badge", shell.badge);
-    root.setProperty("--admin-surface", color("surface", "#101a2f"));
-    root.setProperty("--admin-radius", `${Number(custom.radius ?? 16)}px`);
-    root.setProperty("--admin-sidebar-width", `${Number(custom.sidebarWidth ?? 228)}px`);
-    root.setProperty("--admin-header-height", `${Number(custom.headerHeight ?? 80)}px`);
-    root.setProperty("--admin-font-body", `'${String(custom.bodyFont ?? theme.fontBody ?? "Inter")}'`);
-    root.setProperty("--admin-font-heading", `'${String(custom.headingFont ?? theme.fontHeading ?? "Sora")}'`);
     const headingFont = String(custom.headingFont ?? theme.fontHeading ?? "Sora");
     const bodyFont = String(custom.bodyFont ?? theme.fontBody ?? "Inter");
     let fontLink = document.getElementById("admin-google-fonts") as HTMLLinkElement | null;

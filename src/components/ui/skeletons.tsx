@@ -55,6 +55,24 @@ export function AdminPageSkeleton({ rows = 5, cards = 2 }: { rows?: number; card
   );
 }
 
+export function AdminLoginSkeleton() {
+  return (
+    <div className="admin-login-shell flex min-h-screen items-center justify-center p-4" aria-label="Loading admin login">
+      <div className="admin-login-card w-full max-w-sm space-y-5 rounded-2xl border p-6 sm:p-8">
+        <div className="space-y-3 text-center">
+          <Skeleton className="mx-auto h-12 w-12 rounded-xl" />
+          <Skeleton className="mx-auto h-6 w-40" />
+          <Skeleton className="mx-auto h-4 w-48" />
+        </div>
+        <Skeleton className="h-11 w-full rounded-md" />
+        <Skeleton className="h-11 w-full rounded-md" />
+        <Skeleton className="h-11 w-full rounded-md" />
+        <Skeleton className="mx-auto h-3 w-32" />
+      </div>
+    </div>
+  );
+}
+
 export function PortfolioSkeleton() {
   return (
     <div className="portfolio-loading min-h-screen" aria-label="Loading portfolio">
