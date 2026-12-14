@@ -19,7 +19,8 @@ const SITE_CACHE_KEY = "pf-site-payload-cache";
 function readCachedPayload(): SitePayload | null {
   if (typeof window === "undefined") return null;
   try {
-    const cached = window.localStorage.getItem(SITE_CACHE_KEY);
+    const cached = window.localStorage.getItem(SITE_CACHE_KEY)
+      || window.sessionStorage.getItem(SITE_CACHE_KEY);
     const parsed = cached ? JSON.parse(cached) as SitePayload : null;
     return parsed?.config?.theme ? parsed : null;
   } catch {
@@ -42,14 +43,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const fetchPayload = useCallback(async () => {
     try {
-      const res = await fetch("/api/config", { cache: "no-store" });
+      const res = await fetch("/api/config", { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const j: SitePayload = await res.json();
         setPayload(j);
         try {
           window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
         } catch {
-          /* Storage may be unavailable or full; live data still works. */
+          try { window.sessionStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j)); } catch { /* live data still works */ }
         }
         setError(false);
         lastUpd.current = j.updatedAt ?? null;
@@ -65,7 +66,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     fetchPayload();
     const iv = setInterval(async () => {
       try {
-        const res = await fetch("/api/config", { cache: "no-store" });
+        const res = await fetch("/api/config", { cache: "no-store", signal: AbortSignal.timeout(8000) });
         if (!res.ok) return;
         const j: SitePayload = await res.json();
         if (j.updatedAt && j.updatedAt !== lastUpd.current) {
@@ -74,7 +75,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
           try {
             window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
           } catch {
-            /* Ignore cache write failures. */
+            try { window.sessionStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j)); } catch { /* ignore cache failures */ }
           }
         }
       } catch {
