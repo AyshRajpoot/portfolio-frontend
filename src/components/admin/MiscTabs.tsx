@@ -350,6 +350,11 @@ export function PasswordTab() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [setupPassword, setSetupPassword] = useState("");
+  const [setupSecret, setSetupSecret] = useState("");
+  const [setupCode, setSetupCode] = useState("");
+  const [disableCode, setDisableCode] = useState("");
 
   const submit = async () => {
     const error = firstError(
@@ -378,6 +383,60 @@ export function PasswordTab() {
       toast({ title: "Change failed", description: String(e instanceof Error ? e.message : e), variant: "destructive" });
     }
     setBusy(false);
+  };
+
+  useEffect(() => {
+    void fetch("/api/admin/2fa", { cache: "no-store" }).then((r) => r.ok ? r.json() : null)
+      .then((j) => { if (j) setTwoFactorEnabled(!!j.enabled); }).catch(() => {});
+  }, []);
+
+  const beginTwoFactor = async () => {
+    if (!setupPassword) {
+      toast({ title: "Current password required", variant: "destructive" });
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/2fa/setup", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: setupPassword }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Setup failed");
+      setSetupSecret(j.secret);
+      toast({ title: "Setup secret generated", description: "Add it to your authenticator app, then verify the code." });
+    } catch (e) {
+      toast({ title: "2FA setup failed", description: String(e instanceof Error ? e.message : e), variant: "destructive" });
+    }
+  };
+
+  const enableTwoFactor = async () => {
+    try {
+      const res = await fetch("/api/admin/2fa/enable", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: setupCode }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Verification failed");
+      setTwoFactorEnabled(true); setSetupSecret(""); setSetupPassword(""); setSetupCode("");
+      toast({ title: "Two-factor authentication enabled" });
+    } catch (e) {
+      toast({ title: "2FA verification failed", description: String(e instanceof Error ? e.message : e), variant: "destructive" });
+    }
+  };
+
+  const disableTwoFactor = async () => {
+    try {
+      const res = await fetch("/api/admin/2fa/disable", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: current, code: disableCode }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Disable failed");
+      setTwoFactorEnabled(false); setDisableCode("");
+      toast({ title: "Two-factor authentication disabled" });
+    } catch (e) {
+      toast({ title: "Could not disable 2FA", description: String(e instanceof Error ? e.message : e), variant: "destructive" });
+    }
   };
 
   return (
@@ -414,6 +473,12 @@ export function PasswordTab() {
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <KeyRound className="h-3 w-3" /> Existing sessions will be signed out after the password is changed.
       </p>
+      <div className="mt-6 space-y-4 rounded-xl border p-4">
+        <div><h3 className="font-semibold">Two-factor authentication</h3><p className="mt-1 text-xs text-muted-foreground">{twoFactorEnabled ? "Your account requires an authenticator code at login." : "Protect admin login with an authenticator app."}</p></div>
+        {!twoFactorEnabled && !setupSecret && <div className="flex flex-wrap items-end gap-3"><Field label="Current password"><PasswordField label="Current password" value={setupPassword} onChange={setSetupPassword} autoComplete="current-password" /></Field><Button type="button" variant="outline" onClick={beginTwoFactor}>Start setup</Button></div>}
+        {!twoFactorEnabled && setupSecret && <div className="space-y-3"><p className="text-xs text-muted-foreground">Add this secret to Google Authenticator, Microsoft Authenticator, or 1Password:</p><code className="block select-all break-all rounded-lg bg-muted p-3 text-sm">{setupSecret}</code><div className="flex flex-wrap items-end gap-3"><Field label="Authenticator code"><Input inputMode="numeric" maxLength={6} value={setupCode} onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ""))} placeholder="000000" /></Field><Button type="button" onClick={enableTwoFactor}>Enable 2FA</Button></div></div>}
+        {twoFactorEnabled && <div className="flex flex-wrap items-end gap-3"><Field label="Current password"><PasswordField label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" /></Field><Field label="Authenticator code"><Input inputMode="numeric" maxLength={6} value={disableCode} onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))} placeholder="000000" /></Field><Button type="button" variant="outline" onClick={disableTwoFactor}>Disable 2FA</Button></div>}
+      </div>
     </TabShell>
   );
 }
@@ -483,16 +548,6 @@ export function DashboardTab({
           </button>
         ))}
         </div>
-      </div>
-      <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground shadow-sm">
-        <p className="font-medium text-foreground">Live publishing is on</p>
-        <p className="mt-1">
-          Saving in the admin panel updates MongoDB instantly. The portfolio page auto-refreshes
-          every 15 seconds with the new content — or refresh the page for an instant update.
-        </p>
-        <p className="mt-2">
-          Last updated: <b className="text-foreground">{new Date().toLocaleString()}</b> (this panel's current data)
-        </p>
       </div>
     </div>
   );

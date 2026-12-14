@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -519,10 +520,27 @@ export function FooterTab({ config, reload }: TabProps) {
 
 export function SeoTab({ config, reload }: TabProps) {
   const [s, setS] = useState(config.seo);
+  const [autoFilling, setAutoFilling] = useState(false);
+  const { toast } = useToast();
   const { save, saving } = useSave(reload, () =>
     firstError(required(s.title, "Site title"), required(s.description, "Meta description"))
   );
   const set = (patch: Partial<typeof s>) => setS((v) => ({ ...v, ...patch }));
+  const autoFill = async () => {
+    setAutoFilling(true);
+    try {
+      const response = await fetch("/api/admin/seo/auto-fill", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not generate SEO");
+      setS(result.seo);
+      await reload();
+      toast({ title: "SEO fields auto-filled and saved", description: "You can edit any generated value and save again." });
+    } catch (error) {
+      toast({ title: "Auto-fill failed", description: error instanceof Error ? error.message : "Could not generate SEO", variant: "destructive" });
+    } finally {
+      setAutoFilling(false);
+    }
+  };
 
   return (
     <TabShell
@@ -531,11 +549,29 @@ export function SeoTab({ config, reload }: TabProps) {
       onSave={() => save({ seo: s })}
       saving={saving}
     >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
+        <div><p className="text-sm font-semibold">Generate from portfolio content</p><p className="mt-1 text-xs text-muted-foreground">Uses your name, role, description and profile image.</p></div>
+        <Button type="button" variant="outline" onClick={autoFill} disabled={autoFilling}>{autoFilling ? "Generating..." : "Auto-fill from portfolio"}</Button>
+      </div>
       <Field label="Site Title (browser tab)" required>
         <Input required value={s.title} onChange={(e) => set({ title: e.target.value })} />
       </Field>
       <Field label="Meta Description" required>
         <Textarea required value={s.description} onChange={(e) => set({ description: e.target.value })} className="min-h-20" />
+      </Field>
+      <Field label="Open Graph Image URL" hint="Image used when sharing your portfolio on social media">
+        <Input value={s.ogImage || ""} onChange={(e) => set({ ogImage: e.target.value })} placeholder="https://..." />
+      </Field>
+      <Field label="Canonical URL" hint="Optional preferred URL for search engines">
+        <Input value={s.canonicalUrl || ""} onChange={(e) => set({ canonicalUrl: e.target.value })} placeholder="https://your-domain.com" />
+      </Field>
+      <Field label="Search engine visibility">
+        <select className="h-10 w-full rounded-xl border bg-background px-3 text-sm" value={s.robots || "index,follow"} onChange={(e) => set({ robots: e.target.value })}>
+          <option value="index,follow">Allow indexing</option>
+          <option value="noindex,nofollow">Hide from search engines</option>
+          <option value="index,nofollow">Index, do not follow links</option>
+          <option value="noindex,follow">Do not index, follow links</option>
+        </select>
       </Field>
     </TabShell>
   );

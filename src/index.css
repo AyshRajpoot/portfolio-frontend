@@ -118,6 +118,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    overflow-x: hidden;
   }
 }
 
@@ -345,10 +346,17 @@ body::-webkit-scrollbar {
 
 /* Admin readability scale — deliberately larger than the public site. */
 .admin-root {
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--admin-font-size, 15px);
+  font-weight: var(--admin-font-weight, 500);
+  line-height: var(--admin-line-height, 1.55);
   font-family: var(--admin-font-body, Inter), Arial, sans-serif;
 }
+.admin-page-canvas { width: min(100%, var(--admin-content-width, 1320px)); margin-inline: auto; }
+.admin-page-canvas > * { --tw-gap: var(--admin-component-spacing, 24px); }
+.admin-page-canvas .grid { gap: var(--admin-card-spacing, 16px); }
+.admin-page-canvas > .space-y-6 > * + * { margin-top: var(--admin-component-spacing, 24px); }
+.admin-root h1, .admin-root h2, .admin-root h3, .admin-root h4 { color: var(--admin-heading, var(--foreground)); font-family: var(--admin-font-heading, Sora), Arial, sans-serif; }
+.admin-root a { color: inherit; }
 
 .admin-login-shell {
   background:

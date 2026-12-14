@@ -14,6 +14,18 @@ export interface ThemeConfig {
   cursor: boolean;
   animations: boolean;
   faviconColor?: string;
+  headingWeight?: number;
+  headingSize?: number;
+  bodySize?: number;
+  bodyLineHeight?: number;
+  headingLineHeight?: number;
+  sectionSpacing?: number;
+  contentWidth?: number;
+  componentSpacing?: number;
+  navGap?: number;
+  navHeight?: number;
+  cardRadius?: number;
+  shadows?: boolean;
   sectionVisibility?: Record<string, boolean>;
 }
 
@@ -96,7 +108,7 @@ export interface NavbarConfig {
 }
 
 export interface SiteData {
-  seo: { title: string; description: string };
+  seo: { title: string; description: string; ogImage?: string; canonicalUrl?: string; robots?: string };
   theme: ThemeConfig;
   navbar: NavbarConfig;
   hero: HeroConfig;

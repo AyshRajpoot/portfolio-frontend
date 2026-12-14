@@ -1,13 +1,15 @@
 import type { ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { DashboardTab, PasswordTab, SkillsTab } from "@/components/admin/MiscTabs";
-import { AboutTab, ContactTab, FooterTab, HeroTab, NavbarTab } from "@/components/admin/ConfigTabs";
+import { AboutTab, ContactTab, FooterTab, HeroTab, NavbarTab, SeoTab } from "@/components/admin/ConfigTabs";
 import { ProjectsTab } from "@/components/admin/ProjectsTab";
 import { CvTab } from "@/components/admin/CvTab";
 import { MessagesTab, MessageDetailPage } from "@/components/admin/MessagesTab";
 import { SettingsTab } from "@/components/admin/SettingsTab";
 import { MailTab } from "@/components/admin/MailTab";
 import { PageLoading, useAdmin } from "@/components/admin/context";
+import { AnalyticsDetailPage, AnalyticsTab } from "@/components/admin/AnalyticsTab";
+import { BackupTab } from "@/components/admin/BackupTab";
 
 // ─── Admin route elements — Next.js pages ke barabar React Router wrappers ───
 
@@ -71,6 +73,10 @@ export const adminRoutes: AdminRouteDef[] = [
   { path: "messages", element: MessagesTab },
   { path: "messages/:id", element: MessageDetailPage },
   { path: "settings", element: SettingsTab },
+  { path: "seo", element: withAdmin(SeoTab) },
   { path: "mail", element: MailTab },
+  { path: "analytics/:id", element: AnalyticsDetailPage },
+  { path: "analytics", element: AnalyticsTab },
+  { path: "backup", element: BackupTab },
   { path: "password", element: PasswordTab },
 ];

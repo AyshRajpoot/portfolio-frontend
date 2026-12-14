@@ -13,7 +13,7 @@ import type { SitePayload } from "@/lib/types";
 import {
   LayoutDashboard, Palette, Menu as MenuIcon, Home, FolderKanban, Wrench,
   User, Contact, PanelBottom, KeyRound, LogOut, ExternalLink,
-  MonitorSmartphone, Loader2, RotateCw, FileText, Inbox, Mail,
+  MonitorSmartphone, Loader2, RotateCw, FileText, Inbox, Mail, BarChart3, HardDrive, Search,
   Search as SearchIcon, Eye, EyeOff,
 } from "lucide-react";
 
@@ -29,6 +29,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: "/admin", label: "Dashboard", short: "Home", icon: LayoutDashboard },
   { href: "/admin/settings", label: "Appearance", short: "Appearance", icon: Palette },
+  { href: "/admin/seo", label: "SEO", short: "SEO", icon: Search },
   { href: "/admin/navbar", label: "Navbar", short: "Navbar", icon: MenuIcon },
   { href: "/admin/hero", label: "Hero Section", short: "Hero", icon: Home },
   { href: "/admin/about", label: "About", short: "About", icon: User },
@@ -38,6 +39,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/footer", label: "Footer", short: "Footer", icon: PanelBottom },
   { href: "/admin/cv", label: "CV Builder", short: "CV", icon: FileText },
   { href: "/admin/messages", label: "Contact Messages", short: "Inbox", icon: Inbox },
+  { href: "/admin/analytics", label: "Visitor Analytics", short: "Analytics", icon: BarChart3 },
+  { href: "/admin/backup", label: "Backup & Restore", short: "Backup", icon: HardDrive },
   { href: "/admin/mail", label: "Email & Integrations", short: "Email", icon: Mail },
   { href: "/admin/password", label: "Password", short: "Pass", icon: KeyRound },
 ];
@@ -47,6 +50,7 @@ const NAV_ITEMS: NavItem[] = [
 const SEARCH_ALIASES: Record<string, string> = {
   "/admin": "home dashboard overview",
   "/admin/settings": "appearance theme colors fonts design theme colors",
+  "/admin/seo": "seo search engine meta title description canonical robots social sharing",
   "/admin/navbar": "menu navigation links",
   "/admin/hero": "home banner profile image roles stats",
   "/admin/about": "bio paragraphs",
@@ -56,6 +60,8 @@ const SEARCH_ALIASES: Record<string, string> = {
   "/admin/footer": "social links bottom",
   "/admin/cv": "resume cv builder",
   "/admin/messages": "inbox messages contact form submissions",
+  "/admin/analytics": "visitors traffic stats analytics location device pages time",
+  "/admin/backup": "backup restore export import safety data",
   "/admin/mail": "email smtp integrations mail",
   "/admin/password": "security change password",
 };
@@ -106,6 +112,17 @@ function applyAdminTheme(payload: SitePayload) {
   root.setProperty("--admin-header-height", `${Number(custom.headerHeight ?? 80)}px`);
   root.setProperty("--admin-font-body", `'${String(custom.bodyFont ?? theme.fontBody ?? "Inter")}'`);
   root.setProperty("--admin-font-heading", `'${String(custom.headingFont ?? theme.fontHeading ?? "Sora")}'`);
+  root.setProperty("--admin-font-size", `${Number(custom.fontSize ?? 15)}px`);
+  root.setProperty("--admin-font-weight", String(Number(custom.fontWeight ?? 500)));
+  root.setProperty("--admin-line-height", String(Number(custom.lineHeight ?? 1.5)));
+  root.setProperty("--admin-card-spacing", `${Number(custom.cardSpacing ?? 16)}px`);
+  root.setProperty("--admin-component-spacing", `${Number(custom.componentSpacing ?? 24)}px`);
+  root.setProperty("--admin-content-width", `${Number(custom.contentWidth ?? 1320)}px`);
+  root.setProperty("--admin-heading", color("heading", "#ffffff"));
+  root.setProperty("--admin-link", color("link", "#60a5fa"));
+  root.setProperty("--admin-success", color("success", "#22c55e"));
+  root.setProperty("--admin-warning", color("warning", "#f59e0b"));
+  root.setProperty("--admin-error", color("error", "#ef4444"));
 }
 
 // ─── Shell ───
@@ -197,6 +214,8 @@ function LoginForm({ onOk }: { onOk: () => void }) {
   const [error, setError] = useState("");
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [challenge, setChallenge] = useState("");
+  const [otp, setOtp] = useState("");
 
   useEffect(() => {
     const tick = () => {
@@ -213,7 +232,12 @@ function LoginForm({ onOk }: { onOk: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cooldownSeconds > 0 || busy) return;
-    if (!email.trim() || !pw) {
+    const form = e.currentTarget;
+    const formEmail = String(new FormData(form).get("email") || email).trim();
+    const formPassword = String(new FormData(form).get("password") || pw);
+    setEmail(formEmail);
+    setPw(formPassword);
+    if (!formEmail || !formPassword) {
       setError("Email and password are required.");
       return;
     }
@@ -224,7 +248,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password: pw }),
+        body: JSON.stringify({ email: formEmail, password: formPassword }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -243,6 +267,11 @@ function LoginForm({ onOk }: { onOk: () => void }) {
         setBusy(false);
         return;
       }
+      if (j.twoFactorRequired) {
+        setChallenge(j.challengeToken || "");
+        setBusy(false);
+        return;
+      }
       // Keep the bearer token for admin API calls. The httpOnly cookie set by
       // the server remains the primary session.
       setAdminToken(j.token);
@@ -255,6 +284,49 @@ function LoginForm({ onOk }: { onOk: () => void }) {
     }
     setBusy(false);
   };
+
+  const verifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || !challenge || !/^\d{6}$/.test(otp.replace(/\s/g, ""))) {
+      setError("Enter the 6-digit authenticator code.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/login/2fa", {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeToken: challenge, code: otp.replace(/\s/g, "") }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Verification failed");
+      setAdminToken(j.token);
+      toast({ title: "Welcome back!" });
+      onOk();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+    setBusy(false);
+  };
+
+  if (challenge) {
+    return (
+      <div className="admin-root admin-login-shell flex min-h-screen items-center justify-center p-4">
+        <form onSubmit={verifyCode} className="admin-login-card w-full max-w-sm space-y-4 rounded-2xl border p-6 shadow-lg sm:p-8">
+          <div className="text-center">
+            <span className="admin-login-icon mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl"><KeyRound className="h-6 w-6" /></span>
+            <h1 className="text-lg font-semibold">Authenticator verification</h1>
+            <p className="text-sm text-muted-foreground">Enter the 6-digit code from your authenticator app.</p>
+          </div>
+          <input autoFocus inputMode="numeric" pattern="[0-9]*" maxLength={6} value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }} placeholder="000000" className="admin-login-input flex h-11 w-full rounded-md border px-3 text-center text-lg tracking-[.4em] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          {error && <div role="alert" className="admin-login-message text-xs">{error}</div>}
+          <button type="submit" disabled={busy} className="admin-login-submit inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-medium shadow-sm transition hover:opacity-90 disabled:opacity-60">{busy ? "Verifying..." : "Verify and sign in"}</button>
+          <button type="button" onClick={() => { setChallenge(""); setOtp(""); setError(""); }} className="admin-login-back block w-full text-center text-xs hover:underline">Use password again</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-root admin-login-shell flex min-h-screen items-center justify-center p-4">
@@ -272,6 +344,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
         <label htmlFor="admin-email" className="sr-only">Admin email</label>
         <input
           id="admin-email"
+          name="email"
           type="email"
           value={email}
           onChange={(e) => { setEmail(e.target.value); setError(""); }}
@@ -287,6 +360,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
         <div className="relative">
           <input
             id="admin-password"
+            name="password"
             type={showPw ? "text" : "password"}
             value={pw}
             onChange={(e) => { setPw(e.target.value); setError(""); }}
@@ -589,7 +663,7 @@ function PanelShell() {
         {/* content + preview */}
         <main className="admin-content min-w-0 flex-1 pb-8">
           <div className={preview ? "grid xl:grid-cols-[minmax(0,1fr)_560px]" : ""}>
-            <div className="min-w-0 p-4 md:p-6">
+            <div className="admin-page-canvas min-w-0 p-4 md:p-6">
               <Outlet />
             </div>
             {preview && (

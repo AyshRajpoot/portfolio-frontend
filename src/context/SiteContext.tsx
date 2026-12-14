@@ -14,6 +14,18 @@ interface SiteContextValue {
 }
 
 const SiteContext = createContext<SiteContextValue | null>(null);
+const SITE_CACHE_KEY = "pf-site-payload-cache";
+
+function readCachedPayload(): SitePayload | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const cached = window.localStorage.getItem(SITE_CACHE_KEY);
+    const parsed = cached ? JSON.parse(cached) as SitePayload : null;
+    return parsed?.config?.theme ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 export function useSite(): SiteContextValue {
   const ctx = useContext(SiteContext);
@@ -23,8 +35,8 @@ export function useSite(): SiteContextValue {
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const [payload, setPayload] = useState<SitePayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [payload, setPayload] = useState<SitePayload | null>(() => readCachedPayload());
+  const [loading, setLoading] = useState(() => !readCachedPayload());
   const [error, setError] = useState(false);
   const lastUpd = useRef<string | null>(null);
 
@@ -34,6 +46,11 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const j: SitePayload = await res.json();
         setPayload(j);
+        try {
+          window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
+        } catch {
+          /* Storage may be unavailable or full; live data still works. */
+        }
         setError(false);
         lastUpd.current = j.updatedAt ?? null;
       } else setError(true);
@@ -54,6 +71,11 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         if (j.updatedAt && j.updatedAt !== lastUpd.current) {
           lastUpd.current = j.updatedAt;
           setPayload(j);
+          try {
+            window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
+          } catch {
+            /* Ignore cache write failures. */
+          }
         }
       } catch {
         /* ignore */
@@ -69,12 +91,51 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchPayload]);
 
-  // SEO title — admin se change ho to turant
+  // Apply SEO metadata — admin se change ho to turant.
   useEffect(() => {
-    if (payload?.config?.seo?.title) {
-      document.title = payload.config.seo.title;
+    const seo = payload?.config?.seo;
+    if (!seo) return;
+    if (seo.title) document.title = seo.title;
+    const setMeta = (name: string, content?: string, property = false) => {
+      if (!content) return;
+      const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
+      let tag = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.setAttribute(property ? "property" : "name", name);
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+    setMeta("description", seo.description);
+    setMeta("robots", seo.robots || "index,follow");
+    setMeta("og:title", seo.title, true);
+    setMeta("og:description", seo.description, true);
+    setMeta("og:image", seo.ogImage, true);
+    if (seo.canonicalUrl) {
+      let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.appendChild(link); }
+      link.href = seo.canonicalUrl;
     }
-  }, [payload?.config?.seo?.title]);
+    const hero = payload.config.hero;
+    const jsonLdId = "portfolio-person-jsonld";
+    let jsonLd = document.getElementById(jsonLdId);
+    if (!jsonLd) {
+      jsonLd = document.createElement("script");
+      jsonLd.id = jsonLdId;
+      jsonLd.type = "application/ld+json";
+      document.head.appendChild(jsonLd);
+    }
+    jsonLd.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: hero.name,
+      jobTitle: Array.isArray(hero.roles) ? hero.roles[0] : undefined,
+      description: seo.description,
+      url: seo.canonicalUrl || window.location.origin,
+      image: seo.ogImage || hero.photoUrl || undefined,
+    });
+  }, [payload?.config?.seo, payload?.config?.hero]);
 
   useEffect(() => {
     const theme = payload?.config?.theme;

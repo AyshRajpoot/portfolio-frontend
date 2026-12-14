@@ -322,9 +322,60 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const [heroErr, setHeroErr] = useState(false);
   const [typed, setTyped] = useState("");
   const progRef = useRef<HTMLDivElement>(null);
+  const [analyticsPath, setAnalyticsPath] = useState(() => window.location.pathname);
 
   // @cv button ab single-page CV route pe le jata hai
   const btnHref = (href: string) => (href === "@cv" ? "/cv?from=portfolio" : href);
+
+  // Lightweight first-party analytics. No third-party script or fingerprinting:
+  // the backend receives a random visitor/session id and request metadata.
+  useEffect(() => {
+    const onNavigation = () => setAnalyticsPath(window.location.pathname);
+    window.addEventListener("popstate", onNavigation);
+    return () => window.removeEventListener("popstate", onNavigation);
+  }, []);
+
+  useEffect(() => {
+    const storageKey = "pf-analytics-visitor";
+    const sessionKey = "pf-analytics-session";
+    const getId = (key: string, storage: Storage) => {
+      try {
+        const existing = storage.getItem(key);
+        if (existing) return existing;
+        const created = crypto.randomUUID();
+        storage.setItem(key, created);
+        return created;
+      } catch {
+        return crypto.randomUUID();
+      }
+    };
+    const visitorId = getId(storageKey, window.localStorage);
+    const sessionId = getId(sessionKey, window.sessionStorage);
+    const started = Date.now();
+    const send = (durationSeconds = Math.round((Date.now() - started) / 1000), keepalive = false) => {
+      const body = JSON.stringify({
+        visitorId, sessionId, path: analyticsPath, title: document.title,
+        referrer: document.referrer, durationSeconds,
+      });
+      if (keepalive && navigator.sendBeacon) {
+        navigator.sendBeacon("/api/analytics/track", new Blob([body], { type: "application/json" }));
+      } else {
+        void fetch("/api/analytics/track", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body,
+          keepalive,
+        }).catch(() => {});
+      }
+    };
+    send(0);
+    const heartbeat = window.setInterval(() => send(), 15000);
+    const onUnload = () => send(Math.round((Date.now() - started) / 1000), true);
+    window.addEventListener("pagehide", onUnload);
+    return () => {
+      window.clearInterval(heartbeat);
+      window.removeEventListener("pagehide", onUnload);
+      send(Math.round((Date.now() - started) / 1000), true);
+    };
+  }, [analyticsPath]);
 
   // font awesome fallback
   useEffect(() => {
@@ -415,7 +466,8 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
       const id = anchor.getAttribute("href")!.slice(1);
       if (!sectionIds.includes(id) || !scrollTo(id)) return;
       event.preventDefault();
-      window.history.pushState(null, "", pathFor(id));
+        window.history.pushState(null, "", pathFor(id));
+        window.dispatchEvent(new PopStateEvent("popstate"));
     };
 
     const onPopState = () => {
@@ -460,6 +512,20 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
     return () => { document.documentElement.style.removeProperty("--sb-accent"); };
   }, [t.acc]);
 
+  // Keep browser overscroll areas themed instead of exposing the default white body.
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const previousHtml = html.style.backgroundColor;
+    const previousBody = body.style.backgroundColor;
+    html.style.backgroundColor = t.bg;
+    body.style.backgroundColor = t.bg;
+    return () => {
+      html.style.backgroundColor = previousHtml;
+      body.style.backgroundColor = previousBody;
+    };
+  }, [t.bg]);
+
   // custom cursor effect removed — normal system cursor is used everywhere
 
   const heroButtons = config.hero.buttons;
@@ -469,6 +535,18 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
     "--txt": "#eef4fb", "--mut": "#9fb2c8", "--acc": t.acc, "--acc-d": t.accD,
     "--brd": hexToRgba(t.acc, 0.14),
     "--fh": `'${t.fontHeading}',sans-serif`, "--fb": `'${t.fontBody}',sans-serif`,
+    "--heading-weight": String(t.headingWeight ?? 700),
+    "--heading-size": `${t.headingSize ?? 52}px`,
+    "--body-size": `${t.bodySize ?? 15}px`,
+    "--body-line": String(t.bodyLineHeight ?? 1.65),
+    "--heading-line": String(t.headingLineHeight ?? 1.3),
+    "--section-space": `${t.sectionSpacing ?? 80}px`,
+    "--content-width": `${t.contentWidth ?? 1100}px`,
+    "--component-space": `${t.componentSpacing ?? 24}px`,
+    "--nav-gap": `${t.navGap ?? 22}px`,
+    "--nav-height": `${t.navHeight ?? 64}px`,
+    "--card-radius": `${t.cardRadius ?? 12}px`,
+    "--card-shadow": t.shadows === false ? "none" : "0 18px 45px rgba(0,0,0,.22)",
   } as React.CSSProperties;
 
   return (
@@ -733,22 +811,22 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
 const PORTFOLIO_CSS = `
 .pf-root *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
-.pf-root{font-family:var(--fb);background:var(--bg);color:var(--txt);line-height:1.65;overflow-x:hidden;max-width:100vw;-webkit-tap-highlight-color:transparent}
-.pf-root h1,.pf-root h2,.pf-root h3,.pf-root h4{font-family:var(--fh);line-height:1.3;overflow-wrap:break-word}
+.pf-root{font-family:var(--fb);background:var(--bg);color:var(--txt);font-size:var(--body-size,15px);line-height:var(--body-line,1.65);overflow-x:hidden;max-width:100vw;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.pf-root h1,.pf-root h2,.pf-root h3,.pf-root h4{font-family:var(--fh);line-height:var(--heading-line,1.3);font-weight:var(--heading-weight,700);overflow-wrap:break-word}
 .pf-root a{text-decoration:none;color:inherit}
 .pf-root img{max-width:100%;height:auto}
 .pf-root p,.pf-root span,.pf-root b{overflow-wrap:anywhere}
-.pf-root section{padding:80px 0;overflow:hidden}
+.pf-root section{padding:var(--section-space,80px) 0;overflow:hidden}
 .pf-root .alt{background:var(--bg2)}
-.pf-root .wrap{width:min(1100px,90%);margin:auto}
+.pf-root .wrap{width:min(var(--content-width,1100px),90%);margin:auto}
 .pf-root ::selection{background:var(--acc);color:#06121f}
 
 .pf-root #prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--acc);z-index:1002}
 .pf-root nav{position:fixed;top:0;left:0;right:0;z-index:1001;background:var(--bg);opacity:1;border-bottom:1px solid var(--brd)}
-.pf-root .nin{width:min(1100px,90%);margin:auto;display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.pf-root .nin{width:min(var(--content-width,1100px),90%);margin:auto;display:flex;align-items:center;justify-content:space-between;height:var(--nav-height,64px);gap:var(--component-space,12px)}
 .pf-root .logo{font-family:var(--fh);font-weight:800;font-size:1.15rem;flex-shrink:0}
 .pf-root .logo b{color:var(--acc)}
-.pf-root #menu{display:flex;gap:22px;list-style:none}
+.pf-root #menu{display:flex;gap:var(--nav-gap,22px);list-style:none}
 .pf-root #menu a{font-size:.88rem;color:var(--mut);font-weight:500;transition:.25s;white-space:nowrap}
 .pf-root #menu a:hover{color:var(--txt)}
 .pf-root #menu a.act{color:var(--acc)}
@@ -762,7 +840,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .hphoto{grid-area:photo;align-self:center}
 .pf-root .htag{display:inline-flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);color:var(--acc);padding:6px 16px;border-radius:12px;font-size:.76rem;font-weight:600;margin-bottom:18px;max-width:100%}
 .pf-root .htag i{font-size:7px;color:#4ade80;flex-shrink:0}
-.pf-root .hero h1{font-size:clamp(1.9rem,5vw,3.1rem);font-weight:800;margin-bottom:10px}
+.pf-root .hero h1{font-size:clamp(1.9rem,5vw,var(--heading-size,3.1rem));font-weight:var(--heading-weight,800);margin-bottom:10px}
 .pf-root .hero h1 b{color:var(--acc)}
 .pf-root .typed{font-family:var(--fh);font-size:clamp(.95rem,2.4vw,1.3rem);font-weight:600;color:var(--acc);min-height:1.9em;margin-bottom:14px;overflow-wrap:break-word}
 .pf-root .cur{display:inline-block;width:2px;height:1em;background:var(--acc);margin-left:3px;vertical-align:-2px;animation:bl .8s infinite}
@@ -940,6 +1018,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .soc a:hover{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pf-root .pf-admin-link{color:var(--mut);text-decoration:underline;opacity:.7}
 .pf-root .pf-admin-link:hover{color:var(--acc);opacity:1}
+.pf-root .hframe,.pf-root .car,.pf-root .feat,.pf-root .scat,.pf-root .acard,.pf-root .cform,.pf-root .cc{border-radius:var(--card-radius,12px)}
+.pf-root .feat,.pf-root .scat,.pf-root .acard,.pf-root .cform,.pf-root .cc{box-shadow:var(--card-shadow,0 18px 45px rgba(0,0,0,.22))}
 .pf-root #top{position:fixed;bottom:18px;right:18px;width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;border:none;font-size:.85rem;z-index:950;opacity:0;pointer-events:none;transition:.3s;cursor:pointer}
 .pf-root #top.show{opacity:1;pointer-events:auto}
 .pf-root .rv{opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.7,.3,1)}
