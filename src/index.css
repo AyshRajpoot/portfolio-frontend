@@ -562,20 +562,36 @@ body::-webkit-scrollbar {
   background: color-mix(in srgb, var(--admin-primary, #2563eb) 14%, var(--card));
 }
 
-/* sidebar scrollbar — subtle fg thumb */
+/* sidebar scrollbar — matches the glowing accent scrollbar on the right edge */
 .adm-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--admin-fg-muted) transparent;
+  scrollbar-color: color-mix(in srgb, var(--admin-primary, #2563eb) 60%, transparent) transparent;
 }
 .adm-scroll::-webkit-scrollbar {
   width: 6px;
 }
 .adm-scroll::-webkit-scrollbar-track {
   background: transparent;
+  margin-block: 6px;
 }
 .adm-scroll::-webkit-scrollbar-thumb {
-  background: var(--admin-fg-muted);
-  border-radius: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--admin-primary, #2563eb) 45%, transparent),
+    var(--admin-primary, #2563eb),
+    color-mix(in srgb, var(--admin-primary, #2563eb) 65%, #ffffff),
+    var(--admin-primary, #2563eb),
+    color-mix(in srgb, var(--admin-primary, #2563eb) 45%, transparent)
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--admin-primary, #2563eb) 45%, transparent);
+}
+.adm-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--admin-primary, #2563eb) 70%, transparent),
+    color-mix(in srgb, var(--admin-primary, #2563eb) 85%, #ffffff)
+  );
 }
 
 /* ── Visual color picker (shared by every admin color control) ── */
