@@ -533,7 +533,7 @@ body::-webkit-scrollbar {
   gap: 10px;
   min-height: 42px;
   padding: 9px 13px;
-  border-radius: var(--admin-radius, 16px);
+  border-radius: 8px;
   color: var(--admin-fg-soft);
   font-size: 13px;
   letter-spacing: .005em;

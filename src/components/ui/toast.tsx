@@ -15,7 +15,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-0 right-0 z-[100] flex max-h-screen w-full flex-col p-4 md:max-w-[420px]",
+      "fixed top-0 right-0 z-[100] flex max-h-screen w-auto max-w-[calc(100vw-2rem)] flex-col p-4 md:max-w-[360px]",
       className
     )}
     {...props}

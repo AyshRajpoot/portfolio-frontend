@@ -133,7 +133,7 @@ export function AnalyticsDetailPage() {
   if (!visit) return <div className="p-10 text-center text-sm text-muted-foreground">Loading visitor details…</div>;
   return <div className="mx-auto w-full max-w-[1100px] space-y-6">
     <Button variant="ghost" onClick={() => navigate("/admin/analytics")}><ArrowLeft className="mr-2 h-4 w-4" />Back to analytics</Button>
-    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visitor detail</p><h2 className="text-2xl font-semibold">Visit from {visit.city}, {visit.country}</h2><p className="mt-1 text-sm text-muted-foreground">First seen {date(visit.firstSeenAt)} · Last seen {date(visit.lastSeenAt)}</p></div>
+    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visitor detail</p><h2 className="text-2xl font-semibold">Visit from {visit.city}, {visit.country}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2"><Info label="First seen" value={date(visit.firstSeenAt)} /><Info label="Last seen" value={date(visit.lastSeenAt)} /></div></div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Info label="IP address" value={visit.ip || "Unknown"} /><Info label="Device" value={`${visit.device} · ${visit.os}`} /><Info label="Browser" value={visit.browser} /><Info label="Referrer" value={visit.referrer || "Direct visit"} />
     </div>
