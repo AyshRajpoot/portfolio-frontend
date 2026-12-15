@@ -7,7 +7,7 @@ import { adminFetch } from "@/lib/adminApi";
 interface Visit {
   id: string; sessionId: string; ip: string; country: string; city: string;
   device: string; browser: string; os: string; referrer: string;
-  firstSeenAt: string; lastSeenAt: string; pages: number; paths: string[]; durationSeconds: number;
+  firstSeenAt: string; lastSeenAt: string; pages: number; paths: string[]; sections?: string[]; durationSeconds: number;
 }
 interface VisitDetail extends Omit<Visit, "pages" | "paths" | "durationSeconds"> {
   userAgent: string;
@@ -25,6 +25,16 @@ const date = (value: string) => value
     hour: "2-digit", minute: "2-digit", hour12: true,
   })
   : "—";
+
+const PAGE_LABELS: Record<string, string> = {
+  "/": "Home", "/home": "Home", "/projects": "Projects", "/skills": "Skills",
+  "/about": "About", "/contact": "Contact", "/cv": "CV", "/footer": "Footer",
+};
+const labelFor = (value: string) => PAGE_LABELS[value] || PAGE_LABELS[`/${value}`] || value;
+
+function visitLabels(visit: Visit): string[] {
+  return [...new Set([...(visit.paths || []), ...(visit.sections || [])].map(labelFor).filter(Boolean))];
+}
 
 const PAGE_SIZE = 10;
 
@@ -146,11 +156,17 @@ export function AnalyticsTab() {
               <td className="px-5 py-4"><span className="inline-flex items-center gap-2"><MonitorSmartphone className="h-4 w-4 text-muted-foreground" />{visit.device}</span></td>
               <td className="px-5 py-4">
                 <div>{visit.pages} pages · {duration(visit.durationSeconds)}</div>
-                {visit.paths?.length > 0 && <div className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground" title={visit.paths.join(", ")}>{visit.paths.join(", ")}</div>}
+                {visitLabels(visit).length > 0 && (
+                  <div className="mt-1.5 flex max-w-[240px] flex-wrap gap-1">
+                    {visitLabels(visit).map((label) => (
+                      <span key={label} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{label}</span>
+                    ))}
+                  </div>
+                )}
               </td>
               <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">{date(visit.lastSeenAt)}</td>
-              <td className="px-5 py-4">
-                <div className="relative flex justify-end" onClick={(event) => event.stopPropagation()}>
+              <td className="px-5 py-4 align-middle">
+                <div className="relative flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -270,7 +286,8 @@ export function AnalyticsDetailPage() {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Info label="IP address" value={visit.ip || "Unknown"} /><Info label="Device" value={`${visit.device} · ${visit.os}`} /><Info label="Browser" value={visit.browser} /><Info label="Referrer" value={visit.referrer || "Direct visit"} />
     </div>
-    <div className="rounded-xl border bg-card p-5"><h3 className="mb-4 font-semibold">Pages visited</h3><div className="divide-y">{visit.pageViews.map((page, index) => <div key={`${page.path}-${index}`} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0"><div><p className="font-medium">{page.title || page.path}</p><p className="text-xs text-muted-foreground">{page.path} · {date(page.startedAt)}</p></div><span className="text-sm text-muted-foreground">{duration(page.durationSeconds)}</span></div>)}</div></div>
+    <div className="rounded-xl border bg-card p-5"><h3 className="mb-4 font-semibold">Pages visited</h3><div className="divide-y">{visit.pageViews.map((page, index) => <div key={`${page.path}-${index}`} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0"><div><p className="font-medium">{labelFor(page.path)}</p><p className="text-xs text-muted-foreground">{page.path} · {date(page.startedAt)}</p></div><span className="text-sm text-muted-foreground">{duration(page.durationSeconds)}</span></div>)}</div></div>
+    {(visit.sections?.length ?? 0) > 0 && <div className="rounded-xl border bg-card p-5"><h3 className="mb-3 font-semibold">Sections reached</h3><div className="flex flex-wrap gap-2">{visit.sections!.map((section) => <span key={section} className="rounded-full bg-muted px-3 py-1 text-xs">{labelFor(section)}</span>)}</div></div>}
     <div className="rounded-xl border bg-card p-5"><h3 className="mb-3 font-semibold">Technical information</h3><p className="break-words text-sm text-muted-foreground">{visit.userAgent || "User-agent unavailable"}</p></div>
   </div>;
 }

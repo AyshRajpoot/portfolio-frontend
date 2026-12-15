@@ -343,9 +343,23 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const [typed, setTyped] = useState("");
   const progRef = useRef<HTMLDivElement>(null);
   const [analyticsPath, setAnalyticsPath] = useState(() => window.location.pathname);
+  const viewedSections = useRef<Set<string>>(new Set());
 
   // @cv button ab single-page CV route pe le jata hai
   const btnHref = (href: string) => (href === "@cv" ? "/cv?from=portfolio" : href);
+
+  // Track which sections the visitor actually reached (home, projects, footer...).
+  useEffect(() => {
+    const nodes = document.querySelectorAll<HTMLElement>(".pf-root section[id], .pf-root header[id], .pf-root footer[id]");
+    if (!nodes.length || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) viewedSections.current.add((entry.target as HTMLElement).id);
+      });
+    }, { threshold: 0.25 });
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [updatedAt]);
 
   // Lightweight first-party analytics. No third-party script or fingerprinting:
   // the backend receives a random visitor/session id and request metadata.
@@ -376,6 +390,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
       const body = JSON.stringify({
         visitorId, sessionId, path: analyticsPath, title: document.title,
         referrer: document.referrer, durationSeconds,
+        sections: Array.from(viewedSections.current),
       });
       if (keepalive && navigator.sendBeacon) {
         navigator.sendBeacon("/api/analytics/track", new Blob([body], { type: "application/json" }));
@@ -807,7 +822,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
         </div>
       </section>}
 
-      {sectionVisible("footer") && <footer>
+      {sectionVisible("footer") && <footer id="footer">
         {config.footer.text
           .replace(/\{year\}/g, "")
           .replace(/\s{2,}/g, " ")
