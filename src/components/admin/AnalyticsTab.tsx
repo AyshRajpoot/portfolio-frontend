@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, MonitorSmartphone, RefreshCw, Trash2 } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, MonitorSmartphone, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/adminApi";
 
 interface Visit {
   id: string; sessionId: string; ip: string; country: string; city: string;
   device: string; browser: string; os: string; referrer: string;
-  firstSeenAt: string; lastSeenAt: string; pages: number; durationSeconds: number;
+  firstSeenAt: string; lastSeenAt: string; pages: number; paths: string[]; durationSeconds: number;
 }
-interface VisitDetail extends Omit<Visit, "pages" | "durationSeconds"> {
+interface VisitDetail extends Omit<Visit, "pages" | "paths" | "durationSeconds"> {
   userAgent: string;
   pageViews: { path: string; title: string; startedAt: string; lastSeenAt: string; durationSeconds: number }[];
 }
@@ -29,12 +29,16 @@ const date = (value: string) => value
 const PAGE_SIZE = 10;
 
 export function AnalyticsTab() {
+  const navigate = useNavigate();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [countries, setCountries] = useState<string[]>([]);
   const [summary, setSummary] = useState({ countries: 0, pages: 0, time: 0 });
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Visit | "all" | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [country, setCountry] = useState("all");
@@ -74,28 +78,44 @@ export function AnalyticsTab() {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = `visitor-analytics-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
   };
-  const deleteVisit = async (id: string) => {
-    if (!window.confirm("Delete this visitor record permanently?")) return;
-    const response = await adminFetch(`/api/admin/analytics/${id}`, { method: "DELETE" });
-    if (!response.ok) return;
-    if (visits.length === 1 && page > 1) setPage((current) => current - 1);
-    else void load();
-  };
-  const deleteAll = async () => {
-    if (!total || !window.confirm("Delete all visitor analytics permanently?")) return;
-    const response = await adminFetch("/api/admin/analytics", { method: "DELETE" });
-    if (!response.ok) return;
-    setPage(1);
-    setVisits([]);
-    setTotal(0);
-    setSummary({ countries: 0, pages: 0, time: 0 });
+  useEffect(() => {
+    if (!menuId) return;
+    const close = () => setMenuId(null);
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [menuId]);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget === "all") {
+        const response = await adminFetch("/api/admin/analytics", { method: "DELETE" });
+        if (response.ok) {
+          setPage(1);
+          setVisits([]);
+          setTotal(0);
+          setSummary({ countries: 0, pages: 0, time: 0 });
+          await load();
+        }
+      } else {
+        const response = await adminFetch(`/api/admin/analytics/${deleteTarget.id}`, { method: "DELETE" });
+        if (response.ok) {
+          if (visits.length === 1 && page > 1) setPage((current) => current - 1);
+          else await load();
+        }
+      }
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
   };
 
   return (
     <div className="mx-auto w-full max-w-[1380px] space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio insights</p><h2 className="text-2xl font-semibold tracking-tight">Visitor Analytics</h2><p className="mt-1 text-sm text-muted-foreground">See who visited, what they viewed, and how long they stayed.</p></div>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={deleteAll} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={() => setDeleteTarget("all")} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
         <label className="text-xs font-medium">From<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
@@ -115,14 +135,40 @@ export function AnalyticsTab() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="w-14 px-5 py-3 text-center">#</th><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Last visit</th><th className="px-5 py-3">Action</th></tr></thead>
-            <tbody>{visits.map((visit, index) => <tr key={visit.id} className="border-t">
+            <tbody>{visits.map((visit, index) => <tr
+              key={visit.id}
+              className="cursor-pointer border-t transition hover:bg-accent/40"
+              onClick={() => navigate(`/admin/analytics/${visit.id}`)}
+            >
               <td className="px-5 py-4 text-center font-semibold text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
               <td className="px-5 py-4"><div className="font-medium">{visit.ip || "Unknown IP"}</div><div className="text-xs text-muted-foreground">{visit.browser} · {visit.os}</div></td>
               <td className="px-5 py-4"><div>{visit.city}</div><div className="text-xs text-muted-foreground">{visit.country}</div></td>
               <td className="px-5 py-4"><span className="inline-flex items-center gap-2"><MonitorSmartphone className="h-4 w-4 text-muted-foreground" />{visit.device}</span></td>
-              <td className="px-5 py-4">{visit.pages} pages · {duration(visit.durationSeconds)}</td>
+              <td className="px-5 py-4">
+                <div>{visit.pages} pages · {duration(visit.durationSeconds)}</div>
+                {visit.paths?.length > 0 && <div className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground" title={visit.paths.join(", ")}>{visit.paths.join(", ")}</div>}
+              </td>
               <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">{date(visit.lastSeenAt)}</td>
-              <td className="px-5 py-4"><div className="flex gap-2"><Button asChild variant="outline" size="sm"><Link to={`/admin/analytics/${visit.id}`}><Eye className="mr-2 h-4 w-4" />View</Link></Button><Button variant="ghost" size="icon" onClick={() => void deleteVisit(visit.id)} aria-label="Delete visitor"><Trash2 className="h-4 w-4" /></Button></div></td>
+              <td className="px-5 py-4">
+                <div className="relative flex justify-end" onClick={(event) => event.stopPropagation()}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Visitor actions"
+                    aria-expanded={menuId === visit.id}
+                    onClick={() => setMenuId(menuId === visit.id ? null : visit.id)}
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                  {menuId === visit.id && (
+                    <div className="absolute right-0 top-full z-20 mt-1 w-32 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-xl">
+                      <button type="button" onClick={() => navigate(`/admin/analytics/${visit.id}`)} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"><Eye className="h-4 w-4" />View</button>
+                      <button type="button" onClick={() => { setMenuId(null); setDeleteTarget(visit); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" />Delete</button>
+                    </div>
+                  )}
+                </div>
+              </td>
             </tr>)}</tbody>
           </table>
           {!loading && visits.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">No visitors tracked yet.</p>}
@@ -137,6 +183,27 @@ export function AnalyticsTab() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]" onClick={() => !deleting && setDeleteTarget(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="analytics-delete-title" className="relative w-full max-w-sm rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-destructive"><Trash2 className="h-5 w-5" /></div>
+            <h3 id="analytics-delete-title" className="text-lg font-semibold">{deleteTarget === "all" ? "Delete all analytics?" : "Delete visitor record?"}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {deleteTarget === "all" ? "Every visitor record will be permanently removed." : "This visitor record will be permanently removed."} This action cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+              <Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleting}>Delete</Button>
+            </div>
+            {deleting && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-background/50 backdrop-blur-[1px]">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
