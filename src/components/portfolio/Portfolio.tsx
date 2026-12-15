@@ -166,10 +166,25 @@ function Lightbox({
   onClose: () => void;
 }) {
   const [idx, setIdx] = useState(data.idx);
-  const touchX = useRef(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const count = data.images.length;
   const go = useCallback((d: number) => setIdx((i) => (i + d + count) % count), [count]);
+
+  // Swipe left/right on touch devices (and trackpads that emit touch events).
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || count < 2) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -189,8 +204,13 @@ function Lightbox({
 
   return (
     <div id="lb" className="on" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div id="lbwrap">
-        <img id="lbimg" src={img.url} alt={img.caption || ""} />
+      <div
+        id="lbwrap"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        style={{ touchAction: "pan-y" }}
+      >
+        <img id="lbimg" src={img.url} alt={img.caption || ""} draggable={false} />
         <button id="lbx" aria-label="Close preview" onClick={onClose}><i className="fa-solid fa-xmark"></i></button>
         {count > 1 && (
           <>

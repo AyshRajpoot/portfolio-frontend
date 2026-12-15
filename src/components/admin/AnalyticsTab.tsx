@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, Clock3, Download, Eye, Globe2, MonitorSmartphone, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, MonitorSmartphone, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/adminApi";
 
@@ -26,9 +26,15 @@ const date = (value: string) => value
   })
   : "—";
 
+const PAGE_SIZE = 10;
+
 export function AnalyticsTab() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [countries, setCountries] = useState<string[]>([]);
+  const [summary, setSummary] = useState({ countries: 0, pages: 0, time: 0 });
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [country, setCountry] = useState("all");
@@ -36,22 +42,31 @@ export function AnalyticsTab() {
   const load = async () => {
     setLoading(true);
     try {
-      const query = new URLSearchParams({ limit: "100" });
+      const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
       if (from) query.set("from", from);
       if (to) query.set("to", to);
       if (country !== "all") query.set("country", country);
       if (device !== "all") query.set("device", device);
       const response = await adminFetch(`/api/admin/analytics?${query}`, { cache: "no-store" });
-      if (response.ok) setVisits(await response.json());
+      if (response.ok) {
+        const result = await response.json();
+        setVisits(result.items || []);
+        setTotal(result.total || 0);
+        setCountries(result.countries || []);
+        setSummary(result.summary || { countries: 0, pages: 0, time: 0 });
+      }
     } finally { setLoading(false); }
   };
-  useEffect(() => { void load(); }, [from, to, country, device]);
+  useEffect(() => { void load(); }, [from, to, country, device, page]);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // A filter or deletion can leave the current page past the end.
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
   const stats = useMemo(() => ({
-    visits: visits.length,
-    countries: new Set(visits.map((v) => v.country).filter((v) => v !== "Unknown")).size,
-    pages: visits.reduce((sum, v) => sum + v.pages, 0),
-    time: visits.reduce((sum, v) => sum + v.durationSeconds, 0),
-  }), [visits]);
+    visits: total,
+    countries: summary.countries,
+    pages: summary.pages,
+    time: summary.time,
+  }), [total, summary]);
   const exportCsv = () => {
     const headers = ["IP", "Country", "City", "Device", "Browser", "OS", "Pages", "Time (seconds)", "First seen", "Last seen", "Referrer"];
     const rows = visits.map((v) => [v.ip, v.country, v.city, v.device, v.browser, v.os, v.pages, v.durationSeconds, v.firstSeenAt, v.lastSeenAt, v.referrer]);
@@ -62,26 +77,32 @@ export function AnalyticsTab() {
   const deleteVisit = async (id: string) => {
     if (!window.confirm("Delete this visitor record permanently?")) return;
     const response = await adminFetch(`/api/admin/analytics/${id}`, { method: "DELETE" });
-    if (response.ok) setVisits((current) => current.filter((visit) => visit.id !== id));
+    if (!response.ok) return;
+    if (visits.length === 1 && page > 1) setPage((current) => current - 1);
+    else void load();
   };
   const deleteAll = async () => {
-    if (!visits.length || !window.confirm("Delete all visitor analytics permanently?")) return;
+    if (!total || !window.confirm("Delete all visitor analytics permanently?")) return;
     const response = await adminFetch("/api/admin/analytics", { method: "DELETE" });
-    if (response.ok) setVisits([]);
+    if (!response.ok) return;
+    setPage(1);
+    setVisits([]);
+    setTotal(0);
+    setSummary({ countries: 0, pages: 0, time: 0 });
   };
 
   return (
     <div className="mx-auto w-full max-w-[1380px] space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio insights</p><h2 className="text-2xl font-semibold tracking-tight">Visitor Analytics</h2><p className="mt-1 text-sm text-muted-foreground">See who visited, what they viewed, and how long they stayed.</p></div>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={deleteAll} disabled={!visits.length}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={deleteAll} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
-        <label className="text-xs font-medium">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
-        <label className="text-xs font-medium">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
-        <label className="text-xs font-medium">Country<select value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{Array.from(new Set(visits.map((v) => v.country))).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label className="text-xs font-medium">Device<select value={device} onChange={(e) => setDevice(e.target.value)} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></label>
-        <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setCountry("all"); setDevice("all"); }}>Clear filters</Button>
+        <label className="text-xs font-medium">From<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
+        <label className="text-xs font-medium">To<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
+        <label className="text-xs font-medium">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{countries.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label className="text-xs font-medium">Device<select value={device} onChange={(e) => { setDevice(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></label>
+        <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setCountry("all"); setDevice("all"); setPage(1); }}>Clear filters</Button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={Eye} label="Total visits" value={stats.visits} />
@@ -106,8 +127,52 @@ export function AnalyticsTab() {
           {!loading && visits.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">No visitors tracked yet.</p>}
           {loading && <p className="p-10 text-center text-sm text-muted-foreground">Loading analytics…</p>}
         </div>
+        {total > 0 && (
+          <div className="border-t">
+            <p className="px-5 pt-4 text-center text-xs text-muted-foreground sm:text-left">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} visitors
+            </p>
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function paginationItems(current: number, total: number): (number | "gap")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, "gap", total];
+  if (current >= total - 3) return [1, "gap", total - 4, total - 3, total - 2, total - 1, total];
+  return [1, "gap", current - 1, current, current + 1, "gap", total];
+}
+
+function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (page: number) => void }) {
+  const items = paginationItems(page, totalPages);
+  const base = "inline-flex h-8 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition sm:h-9 sm:px-3 sm:text-sm";
+  const idle = "bg-background hover:bg-accent hover:text-accent-foreground";
+  return (
+    <nav aria-label="Visitor analytics pagination" className="flex flex-wrap items-center justify-center gap-1.5 px-3 py-4">
+      <button type="button" className={`${base} ${idle} disabled:pointer-events-none disabled:opacity-40`} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">
+        <ChevronLeft className="h-4 w-4" /><span className="hidden sm:inline">Previous</span>
+      </button>
+      {items.map((item, index) => item === "gap" ? (
+        <span key={`gap-${index}`} className="px-1 text-sm text-muted-foreground">…</span>
+      ) : (
+        <button
+          key={item}
+          type="button"
+          onClick={() => onChange(item)}
+          aria-current={item === page ? "page" : undefined}
+          className={`${base} min-w-8 sm:min-w-9 ${item === page ? "border-primary bg-primary text-primary-foreground" : idle}`}
+        >
+          {item}
+        </button>
+      ))}
+      <button type="button" className={`${base} ${idle} disabled:pointer-events-none disabled:opacity-40`} onClick={() => onChange(page + 1)} disabled={page >= totalPages} aria-label="Next page">
+        <span className="hidden sm:inline">Next</span><ChevronRight className="h-4 w-4" />
+      </button>
+    </nav>
   );
 }
 
