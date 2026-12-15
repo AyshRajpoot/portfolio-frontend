@@ -114,8 +114,9 @@ export function AnalyticsTab() {
         <div className="border-b px-5 py-4"><h3 className="font-semibold">Recent visitors</h3><p className="mt-1 text-xs text-muted-foreground">Location is available when your hosting proxy provides it.</p></div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Last visit</th><th className="px-5 py-3">Action</th></tr></thead>
-            <tbody>{visits.map((visit) => <tr key={visit.id} className="border-t">
+            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="w-14 px-5 py-3 text-center">#</th><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Last visit</th><th className="px-5 py-3">Action</th></tr></thead>
+            <tbody>{visits.map((visit, index) => <tr key={visit.id} className="border-t">
+              <td className="px-5 py-4 text-center font-semibold text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
               <td className="px-5 py-4"><div className="font-medium">{visit.ip || "Unknown IP"}</div><div className="text-xs text-muted-foreground">{visit.browser} · {visit.os}</div></td>
               <td className="px-5 py-4"><div>{visit.city}</div><div className="text-xs text-muted-foreground">{visit.country}</div></td>
               <td className="px-5 py-4"><span className="inline-flex items-center gap-2"><MonitorSmartphone className="h-4 w-4 text-muted-foreground" />{visit.device}</span></td>
