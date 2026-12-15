@@ -26,6 +26,15 @@ const date = (value: string) => value
   })
   : "—";
 
+const regionNames = typeof Intl !== "undefined" && "DisplayNames" in Intl
+  ? new Intl.DisplayNames(["en"], { type: "region" })
+  : null;
+const countryName = (value: string) => {
+  if (!value) return "Unknown";
+  if (!regionNames || value.length !== 2) return value;
+  try { return regionNames.of(value.toUpperCase()) || value; } catch { return value; }
+};
+
 const PAGE_LABELS: Record<string, string> = {
   "/": "Home", "/home": "Home", "/projects": "Projects", "/skills": "Skills",
   "/about": "About", "/contact": "Contact", "/cv": "CV", "/footer": "Footer",
@@ -130,7 +139,7 @@ export function AnalyticsTab() {
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
         <label className="text-xs font-medium">From<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
         <label className="text-xs font-medium">To<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
-        <label className="text-xs font-medium">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{countries.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label className="text-xs font-medium">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{countries.map((value) => <option key={value} value={value}>{countryName(value)}</option>)}</select></label>
         <label className="text-xs font-medium">Device<select value={device} onChange={(e) => { setDevice(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></label>
         <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setCountry("all"); setDevice("all"); setPage(1); }}>Clear filters</Button>
       </div>
@@ -144,7 +153,7 @@ export function AnalyticsTab() {
         <div className="border-b px-5 py-4"><h3 className="font-semibold">Recent visitors</h3><p className="mt-1 text-xs text-muted-foreground">Location is available when your hosting proxy provides it.</p></div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="w-14 px-5 py-3 text-center">#</th><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Last visit</th><th className="px-5 py-3">Action</th></tr></thead>
+            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="w-14 px-5 py-3 text-center">#</th><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Last visit</th><th className="px-5 py-3 text-right">Action</th></tr></thead>
             <tbody>{visits.map((visit, index) => <tr
               key={visit.id}
               className="cursor-pointer border-t transition hover:bg-accent/40"
@@ -152,7 +161,7 @@ export function AnalyticsTab() {
             >
               <td className="px-5 py-4 text-center font-semibold text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
               <td className="px-5 py-4"><div className="font-medium">{visit.ip || "Unknown IP"}</div><div className="text-xs text-muted-foreground">{visit.browser} · {visit.os}</div></td>
-              <td className="px-5 py-4"><div>{visit.city}</div><div className="text-xs text-muted-foreground">{visit.country}</div></td>
+              <td className="px-5 py-4"><div>{visit.city}</div><div className="text-xs text-muted-foreground">{countryName(visit.country)}</div></td>
               <td className="px-5 py-4"><span className="inline-flex items-center gap-2"><MonitorSmartphone className="h-4 w-4 text-muted-foreground" />{visit.device}</span></td>
               <td className="px-5 py-4">
                 <div>{visit.pages} pages · {duration(visit.durationSeconds)}</div>
@@ -165,7 +174,7 @@ export function AnalyticsTab() {
                 )}
               </td>
               <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">{date(visit.lastSeenAt)}</td>
-              <td className="px-5 py-4 align-middle">
+              <td className="px-5 py-4 align-top">
                 <div className="relative flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
                   <Button
                     variant="ghost"
@@ -282,7 +291,7 @@ export function AnalyticsDetailPage() {
   if (!visit) return <div className="p-10 text-center text-sm text-muted-foreground">Loading visitor details…</div>;
   return <div className="mx-auto w-full max-w-[1100px] space-y-6">
     <Button variant="ghost" onClick={() => navigate("/admin/analytics")}><ArrowLeft className="mr-2 h-4 w-4" />Back to analytics</Button>
-    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visitor detail</p><h2 className="text-2xl font-semibold">Visit from {visit.city}, {visit.country}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2"><Info label="First seen" value={date(visit.firstSeenAt)} /><Info label="Last seen" value={date(visit.lastSeenAt)} /></div></div>
+    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visitor detail</p><h2 className="text-2xl font-semibold">Visit from {visit.city}, {countryName(visit.country)}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2"><Info label="First seen" value={date(visit.firstSeenAt)} /><Info label="Last seen" value={date(visit.lastSeenAt)} /></div></div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Info label="IP address" value={visit.ip || "Unknown"} /><Info label="Device" value={`${visit.device} · ${visit.os}`} /><Info label="Browser" value={visit.browser} /><Info label="Referrer" value={visit.referrer || "Direct visit"} />
     </div>
