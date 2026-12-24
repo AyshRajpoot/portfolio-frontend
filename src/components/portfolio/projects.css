@@ -143,3 +143,10 @@
   }
   .pf-root .project-showcase .project-links .project-btn i{font-size:.66rem}
 }
+
+@container (max-width: 300px) {
+  .pf-root .project-showcase .project-links { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .pf-root .project-showcase .project-links .project-btn {
+    white-space: normal; overflow-wrap: anywhere; font-size: .8rem; min-height: 44px;
+  }
+}

@@ -1685,4 +1685,38 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hstats span{font-size:.54rem}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
+@media(min-width:701px) and (max-width:1180px){
+  .pf-root .hero{min-height:auto;padding-block:calc(var(--nav-height,64px) + 54px) 54px}
+  .pf-root .hgrid{
+    grid-template-columns:minmax(0,1fr) 34%;
+    grid-template-areas:"intro photo" "desc photo" "btns photo" "stats photo";
+    grid-template-rows:1fr auto auto 1fr;
+    gap:0 clamp(24px,4vw,48px);
+  }
+  .pf-root .hintro{align-self:end}
+  .pf-root .hero h1{font-size:clamp(2rem,4.5vw,3rem)}
+  .pf-root .typed{margin-bottom:12px;min-height:1.6em}
+  .pf-root .hero p{max-width:43ch;line-height:1.6;margin-bottom:22px;text-wrap:pretty}
+  .pf-root .hero .hbtns{margin:0;gap:12px}
+  .pf-root .hero .hbtns .btn{flex:0 1 auto;min-width:0;padding-inline:18px}
+  .pf-root .hstats{align-self:start;margin-top:24px;max-width:460px}
+  .pf-root .himg{max-width:290px;margin-inline:auto}
+}
+@media(max-width:339px){
+  .pf-root{--mobile-inset:16px}
+  .pf-root .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "intro" "desc" "btns" "stats";text-align:center}
+  .pf-root .hphoto{width:100px;justify-self:center;margin-bottom:16px}
+  .pf-root .hframe img{aspect-ratio:4/5}
+  .pf-root .htag{margin-bottom:10px}
+  .pf-root .hero h1{font-size:clamp(1.4rem,9vw,1.7rem)}
+  .pf-root .typed{line-height:1.35;min-height:2.7em;margin-bottom:4px}
+  .pf-root .hero p{font-size:.85rem;line-height:1.55;margin-bottom:0}
+  .pf-root .hero .hbtns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .pf-root .hstats{flex-direction:column}
+  .pf-root .hstats div{display:flex;align-items:center;justify-content:center;gap:8px;flex:auto;padding:8px}
+  .pf-root .hstats span{font-size:.72rem}
+  .pf-root .cgrid{grid-template-columns:minmax(0,1fr)}
+  .pf-root .logo{font-size:1rem}
+  .pf-root .whatsapp{z-index:1002;top:15px;bottom:auto;right:calc(var(--mobile-inset) + 42px);width:34px;height:34px;font-size:1.2rem}
+}
 `;
