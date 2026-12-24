@@ -1,7 +1,8 @@
+import "./visits.css";
 import { AnalyticsSkeleton } from "@/components/ui/skeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, MonitorSmartphone, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/adminApi";
 
@@ -52,6 +53,35 @@ function VisitBadge({ visit }: { visit: Pick<Visit, "returning"> }) {
   return <span className="inline-block rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Returning visitor</span>;
 }
 
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const day = (value: string) => value ? dayFormat.format(new Date(value)) : "—";
+const clock = (value: string) => value ? timeFormat.format(new Date(value)) : "—";
+
+const fields = {
+  "Start date": (v: Visit) => day(v.firstSeenAt),
+  "Start time": (v: Visit) => clock(v.firstSeenAt),
+  "Last active date": (v: Visit) => day(v.lastSeenAt),
+  "Last active time": (v: Visit) => clock(v.lastSeenAt),
+  "Duration": (v: Visit) => duration(v.durationSeconds),
+  "Pages": (v: Visit) => v.pages,
+  "Device": (v: Visit) => v.device,
+  "Browser": (v: Visit) => v.browser,
+  "OS": (v: Visit) => v.os,
+  "Viewed": (v: Visit) => visitLabels(v).join(", "),
+  "City": (v: Visit) => v.city,
+  "Country": (v: Visit) => countryName(v.country),
+  "Organization": (v: Visit) => v.organization,
+  "ISP": (v: Visit) => v.isp,
+};
+type Field = keyof typeof fields;
+const views = {
+  Activity: ["Start date", "Start time", "Last active date", "Last active time", "Duration", "Pages"],
+  Device: ["Device", "Browser", "OS", "Viewed"],
+  Network: ["City", "Country", "Organization", "ISP"],
+  All: Object.keys(fields) as Field[],
+} satisfies Record<string, Field[]>;
+type View = keyof typeof views;
 const PAGE_SIZE = 10;
 
 export function AnalyticsTab() {
@@ -62,7 +92,8 @@ export function AnalyticsTab() {
   const [total, setTotal] = useState(0);
   const [countries, setCountries] = useState<string[]>([]);
   const [summary, setSummary] = useState({ countries: 0, pages: 0, time: 0 });
-  const [menuId, setMenuId] = useState<string | null>(null);
+  const [view, setView] = useState<View>("Activity");
+  const columns: Field[] = views[view];
   const [deleteTarget, setDeleteTarget] = useState<Visit | "all" | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [from, setFrom] = useState("");
@@ -104,12 +135,7 @@ export function AnalyticsTab() {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = `visitor-analytics-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
   };
-  useEffect(() => {
-    if (!menuId) return;
-    const close = () => setMenuId(null);
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [menuId]);
+
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -158,57 +184,53 @@ export function AnalyticsTab() {
         <Stat icon={Clock3} label="Tracked time" value={duration(stats.time)} />
       </div>
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="border-b px-5 py-4"><h3 className="font-semibold">Recent visits</h3><p className="mt-1 text-xs text-muted-foreground">Returning visits use the same browser ID. IP data identifies the network, which may be an ISP or VPN.</p></div>
-        <div className="overflow-x-auto">
-          <table className="block w-full text-left text-sm xl:table max-xl:[&_td]:px-4 max-xl:[&_td]:py-2 max-xl:[&_td]:min-w-0 max-xl:[&_td]:[overflow-wrap:anywhere]">
-            <thead className="hidden xl:table-header-group bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="w-14 px-5 py-3 text-center">#</th><th className="px-5 py-3">Device IP</th><th className="px-5 py-3">Location</th><th className="px-5 py-3">Device</th><th className="px-5 py-3">Viewed</th><th className="px-5 py-3">Visit times</th><th className="px-5 py-3 text-right">Action</th></tr></thead>
-            <tbody className="block xl:table-row-group">{visits.map((visit, index) => <tr
-              key={visit.id}
-              className="grid grid-cols-2 py-3 xl:table-row cursor-pointer border-t transition hover:bg-accent/40"
-              onClick={() => navigate(`/admin/analytics/${visit.id}`)}
-            >
-              <td className="hidden xl:table-cell px-5 py-4 text-center font-semibold text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
-              <td className="col-span-2 px-5 py-4 [overflow-wrap:anywhere]"><VisitBadge visit={visit} /><div className="font-medium">{visit.ip || "Unknown IP"}</div><div className="text-xs text-muted-foreground">{visit.browser} · {visit.os}</div>
-                {visit.organization && <div className="mt-1 text-xs">Network · {visit.organization}</div>}
-                {visit.isp && visit.isp !== visit.organization && <div className="text-xs">ISP · {visit.isp}</div>}</td>
-              <td className="px-5 py-4"><div>{visit.city}</div><div className="text-xs text-muted-foreground">{countryName(visit.country)}</div></td>
-              <td className="px-5 py-4"><span className="inline-flex items-center gap-2"><MonitorSmartphone className="h-4 w-4 text-muted-foreground" />{visit.device}</span></td>
-              <td className="px-5 py-4">
-                <div>{visit.pages} {visit.pages === 1 ? "page" : "pages"}</div>
-                {visitLabels(visit).length > 0 && (
-                  <div className="mt-1.5 flex max-w-[240px] flex-wrap gap-1">
-                    {visitLabels(visit).map((label) => (
-                      <span key={label} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{label}</span>
-                    ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+          <div>
+            <h3 className="font-semibold">Recent visits</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {view === "Network" ? "The IP organization can be an ISP or VPN." : "Times shown in " + timeFormat.resolvedOptions().timeZone + " (24-hour clock)."}
+            </p>
+          </div>
+          <div role="group" aria-label="Visit columns" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+            {(Object.keys(views) as View[]).map(name => (
+              <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}
+                className="rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm">
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div key={view} className="overflow-x-auto" role="region" aria-label="Recent visits" tabIndex={0}>
+          <table className="visits-table w-full text-left text-sm tabular-nums" aria-label="Recent visits">
+            <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
+              <tr>{["#", "IP address", "Visitor", ...columns, "Actions"].map(name => (
+                <th key={name} scope="col">{name}</th>
+              ))}</tr>
+            </thead>
+            <tbody>{visits.map((visit, index) => (
+              <tr key={visit.id} className="cursor-pointer border-t transition-colors hover:bg-accent/40"
+                onClick={() => navigate(`/admin/analytics/${visit.id}`)}>
+                <td data-label="#" className="text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
+                <td data-label="IP address" className="font-semibold">{visit.ip || "—"}</td>
+                <td data-label="Visitor">
+                  <span className={visit.returning ? "rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary" : "text-xs text-muted-foreground"}>
+                    {visit.returning ? "Returning" : visit.returning === false ? "New" : "—"}
+                  </span>
+                </td>
+                {columns.map(name => {
+                  const value = fields[name](visit);
+                  return <td key={name} data-label={name}>{value === 0 ? 0 : value || "—"}</td>;
+                })}
+                <td data-label="Actions" onClick={e => e.stopPropagation()}>
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="View visit" title="View visit"
+                      onClick={() => navigate(`/admin/analytics/${visit.id}`)}><Eye className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Delete visit" title="Delete visit"
+                      onClick={() => setDeleteTarget(visit)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
-                )}
-              </td>
-              <td className="col-span-2 px-5 py-4 text-xs leading-6 text-muted-foreground">
-                <div>Started · {date(visit.firstSeenAt)}</div>
-                <div>Last active · {date(visit.lastSeenAt)}</div>
-                <div>Active time · {duration(visit.durationSeconds)}</div>
-              </td>
-              <td className="col-span-2 px-5 py-4 align-top">
-                <div className="relative flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Visitor actions"
-                    aria-expanded={menuId === visit.id}
-                    onClick={() => setMenuId(menuId === visit.id ? null : visit.id)}
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                  {menuId === visit.id && (
-                    <div className="absolute right-10 bottom-0 z-20 mr-1 w-32 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-xl">
-                      <button type="button" onClick={() => navigate(`/admin/analytics/${visit.id}`)} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"><Eye className="h-4 w-4" />View</button>
-                      <button type="button" onClick={() => { setMenuId(null); setDeleteTarget(visit); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" />Delete</button>
-                    </div>
-                  )}
-                </div>
-              </td>
-            </tr>)}</tbody>
+                </td>
+              </tr>
+            ))}</tbody>
           </table>
           {!loading && visits.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">No visitors tracked yet.</p>}
         </div>
@@ -304,7 +326,7 @@ export function AnalyticsDetailPage() {
   if (!visit) return <AnalyticsSkeleton detail />;
   return <div className="mx-auto w-full max-w-[1100px] space-y-6 [overflow-wrap:anywhere]">
     <Button variant="ghost" onClick={() => navigate("/admin/analytics")}><ArrowLeft className="mr-2 h-4 w-4" />Back to analytics</Button>
-    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visit detail</p><VisitBadge visit={visit} /><h2 className="text-2xl font-semibold">Visit from {visit.city}, {countryName(visit.country)}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2"><Info label="First seen" value={date(visit.firstSeenAt)} /><Info label="Last seen" value={date(visit.lastSeenAt)} /></div></div>
+    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visit detail</p><VisitBadge visit={visit} /><h2 className="text-2xl font-semibold">Visit from {visit.city}, {countryName(visit.country)}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Info label="Start date" value={day(visit.firstSeenAt)} /><Info label="Start time" value={clock(visit.firstSeenAt)} /><Info label="Last active date" value={day(visit.lastSeenAt)} /><Info label="Last active time" value={clock(visit.lastSeenAt)} /></div></div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Info label="Network organization" value={visit.organization || "Unavailable"} />
       <Info label="ISP" value={visit.isp || "Unavailable"} />

@@ -149,13 +149,16 @@ export function PortfolioSkeleton() {
   return (
     <div className={"portfolio-loading min-h-screen" + (light ? " skeleton-light" : "")} aria-label="Loading portfolio">
       <div className="portfolio-skeleton-nav mx-auto flex h-16 w-[88%] max-w-[1250px] items-center justify-between gap-4">
-        <Skeleton className="h-6 w-24 rounded-md" />
-        <div className="hidden items-center gap-7 md:flex">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-5 rounded min-[901px]:!hidden" />
+          <Skeleton className="h-6 w-24 rounded-md" />
+        </div>
+        <div className="hidden items-center gap-7 min-[901px]:flex">
           {[44, 58, 50, 58, 46].map((w, i) => <Skeleton key={i} className="h-3.5 rounded-md" style={{ width: w }} />)}
         </div>
         <div className="flex items-center gap-3">
           <Skeleton className="h-[42px] w-[42px] rounded-full" />
-          <Skeleton className="hidden h-10 w-24 rounded-xl sm:block" />
+          <Skeleton className="h-10 w-24 rounded-xl max-[901px]:!hidden" />
         </div>
       </div>
       <main className="mx-auto w-[88%] max-w-[1250px]">
@@ -176,7 +179,25 @@ export function PortfolioSkeleton() {
             </div>
           </section>
         ) : projectsOnly ? <div className="py-14"><ProjectSkeleton /></div> : skillsOnly ? <div className="py-14"><SkillSkeleton /></div> : <>
-        <section className="grid min-h-[78vh] items-center gap-10 pb-16 pt-14 md:grid-cols-[1.15fr_.85fr] md:pb-20 md:pt-24">
+        <section aria-label="Loading introduction" className="grid grid-cols-[minmax(0,1fr)_28%] gap-x-4 gap-y-5 py-10 max-[340px]:grid-cols-1 min-[701px]:hidden">
+          <div className="space-y-4 max-[340px]:justify-items-center">
+            <Skeleton className="h-7 w-32 max-w-full rounded-full" />
+            <Skeleton className="h-8 w-full rounded-lg" />
+            <Skeleton className="h-5 w-4/5 rounded-md" />
+            <div className="grid w-full gap-2">
+              {[0,1,2,3].map(i => <Skeleton key={i} className="h-3 w-full rounded-md" />)}
+              <Skeleton className="h-3 w-2/3 rounded-md" />
+            </div>
+          </div>
+          <Skeleton className="w-full self-stretch rounded-xl max-[340px]:order-first max-[340px]:mx-auto max-[340px]:h-[125px] max-[340px]:w-[100px]" />
+          <div className="col-span-full grid grid-cols-2 gap-2 max-[340px]:grid-cols-1">
+            <Skeleton className="h-11 rounded-xl" /><Skeleton className="h-11 rounded-xl" />
+          </div>
+          <div className="col-span-full grid grid-cols-3 gap-2 max-[340px]:grid-cols-1">
+            {[0,1,2].map(i => <Skeleton key={i} className="h-14 rounded-xl max-[340px]:h-10" />)}
+          </div>
+        </section>
+        <section className="hidden min-h-[78vh] items-center gap-10 pb-16 pt-14 min-[701px]:grid min-[701px]:grid-cols-[1.15fr_.85fr] md:pb-20 md:pt-24">
           <div className="space-y-4">
             <Skeleton className="h-7 w-44 rounded-full" />
             <div className="space-y-2.5 pt-1">

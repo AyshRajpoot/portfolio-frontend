@@ -95,7 +95,7 @@ function fontUrl(fonts: string[]): string {
 
 // ─── rotating chip ───
 
-function ProfileChips({ chips, animate }: { chips: ChipWithAlts[]; animate: boolean }) {
+function useCompactHero() {
   const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 700px)");
@@ -103,14 +103,7 @@ function ProfileChips({ chips, animate }: { chips: ChipWithAlts[]; animate: bool
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  if (!chips.length) return null;
-  const [first, ...rest] = chips;
-  const visible = compact && animate
-    ? [{ ...first, alts: [...rest, ...chips.flatMap(chip => chip.alts || [])] }]
-    : chips;
-  return <div className="fchips">
-    {visible.map((chip, i) => <RotatingChip key={i} chip={chip} animate={animate} />)}
-  </div>;
+  return compact;
 }
 
 function RotatingChip({ chip, animate }: { chip: ChipWithAlts; animate: boolean }) {
@@ -569,6 +562,10 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const [active, setActive] = useState("home");
   const [lb, setLb] = useState<{ images: SlideImage[]; idx: number } | null>(null);
   const [heroErr, setHeroErr] = useState(false);
+  const compactHero = useCompactHero();
+  const heroText = (text: string) => compactHero
+    ? text.replace(/MERN Stack Developer/gi, "Full Stack Developer")
+    : text;
   const [typed, setTyped] = useState("");
   const progRef = useRef<HTMLDivElement>(null);
   const analyticsPath = location.pathname;
@@ -683,13 +680,13 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
 
   // typing effect
   useEffect(() => {
-    if (!t.animations) { setTyped(config.hero.roles[0] || ""); return; }
+    if (!t.animations) { setTyped(heroText(config.hero.roles[0] || "")); return; }
     const roles = config.hero.roles.length ? config.hero.roles : ["Developer"];
     let i = 0, j = 0, del = false, stop = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       if (stop) return;
-      const r = roles[i % roles.length];
+      const r = heroText(roles[i % roles.length]);
       setTyped(del ? r.slice(0, --j) : r.slice(0, ++j));
       let d: number;
       if (!del && j === r.length) { del = true; d = 1500; }
@@ -699,7 +696,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
     };
     timer = setTimeout(tick, 200);
     return () => { stop = true; clearTimeout(timer); };
-  }, [config.hero.roles, t.animations]);
+  }, [config.hero.roles, t.animations, compactHero]);
 
   // reveal on scroll
   useEffect(() => {
@@ -977,16 +974,18 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                 )}
                 <div className="hfb"><i className="fa-solid fa-user"></i><span>Photo</span></div>
               </div>
-              <div className="hcap">
+              {!compactHero && <div className="hcap">
                 <div>
                   <b>{config.hero.photoTitle}</b>
                   <span>{config.hero.photoSubtitle}</span>
                 </div>
-              </div>
+              </div>}
             </div>
-            <ProfileChips chips={config.hero.chips} animate={t.animations} />
+            {!compactHero && <div className="fchips">
+              {config.hero.chips.map((chip, i) => <RotatingChip key={i} chip={chip} animate={t.animations} />)}
+            </div>}
           </div>
-          <p className="hdesc">{renderBold(config.hero.description)}</p>
+          <p className="hdesc">{renderBold(heroText(config.hero.description))}</p>
           <div className="hbtns">
             {heroButtons.map((b, i) => (
               <a
@@ -1688,7 +1687,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .mode-switch svg{width:16px;height:16px}
 }
 @media(max-width:380px){
-  .pf-root .hframe img{aspect-ratio:3/5;object-fit:cover}
+  .pf-root .hframe img{object-fit:cover}
   .pf-root .cc[href^='mailto:']{padding-inline:4px;container-type:inline-size}
   .pf-root .cc[href^='mailto:'] p{white-space:nowrap;font-size:min(7.25cqw,11px);letter-spacing:-.015em}
   .pf-root .cc[href^='mailto:'] wbr{display:none}
@@ -1698,11 +1697,16 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hstats span{font-size:.54rem}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
-@media(max-width:700px){
-  .pf-root .fchips{margin-top:6px;min-height:36px;align-items:center;gap:4px}
-  .pf-root .fchip{white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:11px;line-height:1.2;padding:4px 6px;gap:4px}
-  .pf-root .hcap b{font-size:clamp(.75rem,3.2vw,.9rem)}
-  .pf-root .hcap span{margin-top:4px;font-size:clamp(.6875rem,2.8vw,.76rem);line-height:1.35}
+@media(min-width:340px) and (max-width:700px){
+  .pf-root .hphoto{position:relative;align-self:stretch}
+  .pf-root .hphoto .himg{position:absolute;inset:0;max-width:none}
+  .pf-root .hphoto .hframe,.pf-root .hphoto .hframe img,.pf-root .hphoto .hfb{height:100%;aspect-ratio:auto}
+  .pf-root .hphoto .hframe{position:relative}
+  .pf-root .hphoto .hframe img{position:absolute;inset:0;max-height:none;object-fit:cover;object-position:50% 45%}
+  .pf-root .hero h1{font-size:clamp(1.65rem,7.25vw,2.35rem)}
+  .pf-root .typed{line-height:1.3;min-height:2.6em;margin-bottom:6px}
+  .pf-root .hero .hdesc{margin-bottom:0}
+  .pf-root .hero .hbtns{margin-top:22px}
 }
 @media(min-width:701px) and (max-width:1180px){
   .pf-root .hero{min-height:auto;padding-block:calc(var(--nav-height,64px) + 54px) 54px}
