@@ -1082,7 +1082,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                 <a key={i} href={it.href} target={it.href.startsWith("http") ? "_blank" : undefined} rel="noopener" className="cc rv">
                   <div className="ic"><i className={it.icon}></i></div>
                   <h3>{it.label}</h3>
-                  <p>{it.value}</p>
+                  <p>{it.href.startsWith("mailto:") ? it.value.split("@").map((part, i) => i ? <span key={i}>@<wbr />{part}</span> : part) : it.value}</p>
                 </a>
               ) : (
                 <div key={i} className="cc rv">
@@ -1382,7 +1382,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 @media(max-width:900px){
   .pf-root .nin{justify-content:flex-start}
   .pf-root #ham{display:flex;align-items:center;justify-content:flex-start;width:28px;padding:0}
-  .pf-root .logo{margin-left:6px}
+  .pf-root .nin{gap:0}
+  .pf-root .logo{margin-left:0}
   .pf-root #menu{position:fixed;top:64px;left:-100%;flex-direction:column;background:var(--bg2);width:min(290px,80%);height:100vh;height:100dvh;padding:26px 22px calc(26px + env(safe-area-inset-bottom));gap:6px;transition:.35s;border-right:1px solid var(--brd);align-items:stretch;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .pf-root #menu.open{left:0;box-shadow:24px 0 60px rgba(0,0,0,.55)}
   .pf-root #menu li{width:100%}
@@ -1445,7 +1446,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  .pf-root .hstats span{font-size:.54rem}
 }
 @media(max-width:420px){
- .pf-root .wrap{width:92%}
  .pf-root .hero h1{font-size:1.75rem}
  .pf-root .typed{font-size:.92rem}
  .pf-root .hero p{font-size:.88rem}
@@ -1485,7 +1485,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  .pf-root .htag{font-size:.65rem;padding:5px 11px}
 }
 @media(max-width:320px){
- .pf-root .wrap{width:94%}
  .pf-root .hstats{gap:4px}
  .pf-root .hstats div{padding:8px 2px}
  .pf-root .hstats b{font-size:.8rem}
@@ -1516,7 +1515,11 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 }
 .pf-root section{padding-block:var(--section-space);border-top:1px solid var(--brd)}
 .pf-root .wrap,.pf-root .nin{width:min(calc(var(--content-width) + 150px),88%)}
-@media(max-width:900px){.pf-root .wrap,.pf-root .nin{width:92%}}
+@media(max-width:900px){
+  .pf-root{--mobile-inset:max(clamp(22px,6.5vw,40px),env(safe-area-inset-left),env(safe-area-inset-right))}
+  .pf-root .wrap,.pf-root .nin,.pf-root .pd-wrap{width:calc(100% - 2 * var(--mobile-inset))}
+  .pf-root .whatsapp{right:var(--mobile-inset)}
+}
 .pf-root .nav-actions{display:flex;align-items:center;gap:12px}
 .pf-root .mode-switch{order:1}
 .pf-root .mode-switch{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--brd);background:var(--card);color:var(--txt);font:600 14px var(--fb);cursor:pointer;transition:background .2s,color .2s}
@@ -1644,7 +1647,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .mode-switch{width:36px;height:36px}
 }
 @media(max-width:600px){
-  .pf-root .wrap{width:92%}
   .pf-root .hero h1{font-size:clamp(1.78rem,8.4vw,2.35rem);letter-spacing:-.028em}
   .pf-root .typed{font-size:.98rem;min-height:1.7em}
   .pf-root .hero p{font-size:.93rem;line-height:1.68}
@@ -1656,7 +1658,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hstats b{font-size:1.02rem}
   .pf-root .hstats span{font-size:.6rem;line-height:1.25}
   .pf-root .hbtns{gap:10px}
-  .pf-root .hbtns .btn{min-height:44px}
+  .pf-root .hbtns .btn{min-height:44px;padding-inline:5px;white-space:normal;text-align:center}
   .pf-root .shead h2{font-size:clamp(1.42rem,6.4vw,1.7rem)}
   .pf-root .shead span{font-size:.66rem;letter-spacing:.14em}
   .pf-root .shead p{font-size:.88rem}
@@ -1666,7 +1668,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .acard p{line-height:1.72}
   .pf-root .cc{min-height:138px;padding:18px 10px;border-radius:14px}
   .pf-root .cc h3{font-size:.84rem}
-  .pf-root .cc p{font-size:.68rem}
+  .pf-root .cc p{font-size:.68rem;word-break:normal;overflow-wrap:anywhere}
+  .pf-root .cc[href^='mailto:'] p{font-size:clamp(.625rem,2.8vw,.78rem);overflow-wrap:anywhere}
   .pf-root .cta{padding:30px 18px}
   .pf-root .mode-switch{width:34px;height:34px}
   .pf-root .mode-switch svg{width:16px;height:16px}

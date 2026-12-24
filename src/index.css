@@ -784,3 +784,8 @@ body::-webkit-scrollbar {
 .rgb-r::-webkit-slider-runnable-track { background: linear-gradient(90deg, #ef4444, #fca5a5); }
 .rgb-g::-webkit-slider-runnable-track { background: linear-gradient(90deg, #22c55e, #86efac); }
 .rgb-b::-webkit-slider-runnable-track { background: linear-gradient(90deg, #2563eb, #93c5fd); }
+
+@media (max-width:900px) {
+  .page-scrollbar { background:none; width:10px; }
+  .page-scrollbar .page-scrollbar-thumb { right:2px; width:4px; }
+}
