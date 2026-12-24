@@ -39,6 +39,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [payload, setPayload] = useState<SitePayload | null>(() => readCachedPayload());
   const [loading, setLoading] = useState(() => !readCachedPayload());
   const [error, setError] = useState(false);
+  const lastSkills = useRef(JSON.stringify(payload?.skills));
   const lastUpd = useRef<string | null>(null);
 
   const fetchPayload = useCallback(async () => {
@@ -46,6 +47,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/config", { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const j: SitePayload = await res.json();
+        lastSkills.current = JSON.stringify(j.skills);
         setPayload(j);
         try {
           window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
@@ -69,8 +71,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch("/api/config", { cache: "no-store", signal: AbortSignal.timeout(8000) });
         if (!res.ok) return;
         const j: SitePayload = await res.json();
-        if (j.updatedAt && j.updatedAt !== lastUpd.current) {
+        if (j.updatedAt !== lastUpd.current || JSON.stringify(j.skills) !== lastSkills.current) {
           lastUpd.current = j.updatedAt;
+          lastSkills.current = JSON.stringify(j.skills);
           setPayload(j);
           try {
             window.localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(j));
@@ -120,7 +123,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
     const hero = payload.config.hero;
     const jsonLdId = "portfolio-person-jsonld";
-    let jsonLd = document.getElementById(jsonLdId);
+    let jsonLd = document.querySelector<HTMLScriptElement>("script#" + jsonLdId);
     if (!jsonLd) {
       jsonLd = document.createElement("script");
       jsonLd.id = jsonLdId;

@@ -1,3 +1,5 @@
+import { SkillOrbit } from "@/components/portfolio/SkillOrbit";
+import { getShellTokens } from "@/lib/adminTheme";
  
 
 import { useEffect, useState } from "react";
@@ -25,6 +27,7 @@ interface SkillProps {
 export function SkillsTab({ config, skills, reload }: SkillProps) {
   const { toast } = useToast();
   const [head, setHead] = useState(config.skillsHead);
+  const [moving, setMoving] = useState(false);
   const [savingHead, setSavingHead] = useState(false);
   const [editing, setEditing] = useState<null | "new" | SkillData>(null);
   const [form, setForm] = useState<{ icon: string; title: string; tags: { icon: string; label: string }[] }>({ icon: "fa-solid fa-code", title: "", tags: [] });
@@ -42,6 +45,7 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
   const save = async () => {
     const error = firstError(
       required(form.title, "Category title"),
+      form.title.trim().length > 32 ? "Keep the tab title within 32 characters" : null,
       form.tags.length === 0 ? "Add at least one skill tag" : null,
       form.tags.some((t) => !t.label.trim()) ? "Every skill needs a label" : null,
     );
@@ -86,15 +90,17 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
     const ids = skills.map((x) => x.id);
     [ids[idx], ids[j]] = [ids[j], ids[idx]];
     try {
-      await fetch("/api/admin/reorder", {
+      setMoving(true);
+      const result = await fetch("/api/admin/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type: "skills", ids }),
       });
+      if (!result.ok) throw Error();
       await reload();
     } catch {
       toast({ title: "Reorder failed", variant: "destructive" });
-    }
+    } finally { setMoving(false); }
   };
 
   const saveHead = async () => {
@@ -120,7 +126,7 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio editor</p><h2 className="text-2xl font-semibold tracking-tight">Skills</h2></div>
         <div className="flex items-center gap-2"><span className="admin-live-pill"><span /> Live editing</span><SectionVisibilityToggle section="skills" label="Skills" /></div>
@@ -142,6 +148,17 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
         </Button>
       </div>
 
+      {skills.length > 0 && <div className="rounded-xl border bg-card p-4 sm:p-5">
+        <h3 className="font-semibold">Skills preview</h3>
+        <p className="mb-4 text-sm text-muted-foreground">The first category opens by default. Use the arrows below to change the tab order.</p>
+        <div style={{
+          "--bg": "var(--background)", "--txt":"var(--foreground)", "--acc":config.theme.acc,
+          "--accent-text":"var(--foreground)", "--on-acc":getShellTokens([config.theme.acc]).fg,
+          "--brd":"var(--border)", "--card-radius":"12px","--fh":"var(--admin-font-heading),sans-serif","--fb":"var(--admin-font-body),sans-serif"
+        } as React.CSSProperties}>
+          <SkillOrbit skills={skills} animate={config.theme.animations} />
+        </div>
+      </div>}
       <div className="space-y-2">
         {skills.map((s, i) => (
           <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
@@ -149,12 +166,12 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
               <i className={s.icon || "fa-solid fa-code"}></i>
             </span>
             <div className="min-w-[9rem] flex-1">
-              <p className="truncate text-sm font-medium">{s.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{s.tags.map((t) => t.label).join(", ") || "No tags"}</p>
+              <p className="break-words text-sm font-medium">{i+1}. {s.title} ({s.tags.length})</p>
+              <p className="break-words text-xs text-muted-foreground">{s.tags.map((t) => t.label).join(", ") || "No tags"}</p>
             </div>
             <div className="ml-auto flex shrink-0 gap-1">
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(s, -1)} disabled={i === 0} aria-label="Move up"><ArrowUp className="h-4 w-4" /></Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(s, 1)} disabled={i === skills.length - 1} aria-label="Move down"><ArrowDown className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(s, -1)} disabled={moving || i === 0} aria-label="Move up"><ArrowUp className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(s, 1)} disabled={moving || i === skills.length - 1} aria-label="Move down"><ArrowDown className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(s)} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(s)} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
             </div>
@@ -174,10 +191,10 @@ export function SkillsTab({ config, skills, reload }: SkillProps) {
             <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
               <Field label="Icon"><IconInput value={form.icon} onChange={(v) => setForm({ ...form, icon: v })} /></Field>
               <Field label="Category Title" required>
-                <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Backend Development" />
+                <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Backend" />
               </Field>
             </div>
-            <Field label="Skill Tags" required hint="At least one skill is required">
+            <Field label="Skill Tags" required hint="Use short labels. Move tags with the arrows to set their order around the circle.">
               <ListEditor
                 items={form.tags}
                 onChange={(tags) => setForm({ ...form, tags })}

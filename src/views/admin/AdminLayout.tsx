@@ -1,3 +1,4 @@
+import { useColorMode } from "@/hooks/useColorMode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminProvider, useAdmin } from "@/components/admin/context";
@@ -14,7 +15,7 @@ import {
   LayoutDashboard, Palette, Menu as MenuIcon, Home, FolderKanban, Wrench,
   User, Contact, PanelBottom, KeyRound, LogOut, ExternalLink,
   MonitorSmartphone, Loader2, RotateCw, FileText, Inbox, Mail, BarChart3, HardDrive, Search,
-  Search as SearchIcon, Eye, EyeOff,
+  Search as SearchIcon, Eye, EyeOff, Sun, Moon,
 } from "lucide-react";
 
 // ─── Navigation config — structure/order/routes SAME, koi per-item color NAHI ───
@@ -66,11 +67,16 @@ const SEARCH_ALIASES: Record<string, string> = {
   "/admin/password": "security change password",
 };
 
-function applyAdminTheme(payload: SitePayload) {
+function applyAdminTheme(payload: SitePayload, light: boolean) {
   const theme = payload.config.theme;
   const custom = (theme as typeof theme & { adminAppearance?: Record<string, string | number> }).adminAppearance ?? {};
-  const color = (key: string, fallback: string) => String(custom[key] ?? fallback);
-  const tokens = getAdminTokens(String(custom.primary ?? "#2563eb"), "dark");
+  const surfaces: Record<string,string> = light ? {
+    background:"#f5f7fb", surface:"#ffffff", header:"#ffffff", sidebar:"#f0f4fa",
+    text:"#1e293b", heading:"#0f172a", mutedText:"#475569", border:"#d6deea",
+    link:String(custom.primary ?? "#2563eb"), success:"#047857", warning:"#a16207", error:"#be123c",
+  } : {};
+  const color = (key: string, fallback: string) => String(surfaces[key] ?? custom[key] ?? fallback);
+  const tokens = getAdminTokens(String(custom.primary ?? "#2563eb"), "light");
   applyTokensToDom(tokens);
   persistTokens(tokens);
 
@@ -92,7 +98,9 @@ function applyAdminTheme(payload: SitePayload) {
   root.setProperty("--admin-accent-2", tokens.accentDark);
   root.setProperty("--sb-accent", primary);
   root.setProperty("--primary", primary);
-  root.setProperty("--primary-foreground", "#ffffff");
+  const onPrimary = getShellTokens([primary]).fg;
+  root.setProperty("--primary-foreground", onPrimary);
+  root.setProperty("--admin-on-primary", onPrimary);
   root.setProperty("--ring", primary);
   root.setProperty("--admin-header", color("header", "#0d1b3b"));
   root.setProperty("--admin-sidebar", color("sidebar", "#0b1427"));
@@ -127,7 +135,19 @@ function applyAdminTheme(payload: SitePayload) {
 
 // ─── Shell ───
 
+function AdminModeButton({ mode }: { mode: ReturnType<typeof useColorMode> }) {
+  return (
+    <button type="button" onClick={mode.toggle} aria-label={mode.label}
+      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-current p-0 text-sm font-semibold"
+      style={{ color: "var(--foreground)", background: "var(--card)" }}>
+      {mode.light ? <Moon size={21}/> : <Sun size={21}/>}
+
+    </button>
+  );
+}
+
 export default function AdminLayout() {
+  const mode = useColorMode("admin");
   const [authed, setAuthed] = useState<boolean | null>(null);
   const { payload: sitePayload } = useSite();
 
@@ -135,8 +155,8 @@ export default function AdminLayout() {
   // Previously this ran only inside PanelShell, so unauthenticated screens
   // fell back to the global light theme.
   useEffect(() => {
-    if (sitePayload?.config?.theme) applyAdminTheme(sitePayload);
-  }, [sitePayload?.config?.theme]);
+    if (!authed && sitePayload?.config?.theme) applyAdminTheme(sitePayload, mode.light);
+  }, [sitePayload?.config?.theme, authed, mode.light]);
 
   // Admin pages are private: keep them out of search engines and tab history.
   useEffect(() => {
@@ -183,11 +203,14 @@ export default function AdminLayout() {
   // This prevents a visible login-form flash on every refresh.
   if (authed === null) return <AdminAuthLoading />;
 
-  if (!authed) return <LoginForm onOk={() => setAuthed(true)} />;
+  if (!authed) return <>
+    <div className="fixed right-4 top-4 z-50"><AdminModeButton mode={mode}/></div>
+    <LoginForm onOk={() => setAuthed(true)} />
+  </>;
 
   return (
     <AdminProvider>
-      <PanelShell />
+      <PanelShell mode={mode} />
     </AdminProvider>
   );
 }
@@ -229,7 +252,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
     return () => window.clearInterval(timer);
   }, [cooldownUntil]);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (cooldownSeconds > 0 || busy) return;
     const form = e.currentTarget;
@@ -411,7 +434,7 @@ function LoginForm({ onOk }: { onOk: () => void }) {
 
 // ─── PANEL SHELL (themed top bar + sidebar + preview) ───
 
-function PanelShell() {
+function PanelShell({ mode }: { mode: ReturnType<typeof useColorMode> }) {
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname;
@@ -444,7 +467,7 @@ function PanelShell() {
   useEffect(() => {
     const acc = payload?.config?.theme?.acc;
     if (!acc) return;
-    applyAdminTheme(payload);
+    applyAdminTheme(payload, mode.light);
     const root = document.documentElement.style;
     const custom = (payload.config.theme as typeof payload.config.theme & { adminAppearance?: Record<string, string | number> }).adminAppearance ?? {};
     const theme = payload.config.theme;
@@ -453,7 +476,7 @@ function PanelShell() {
     let fontLink = document.getElementById("admin-google-fonts") as HTMLLinkElement | null;
     if (!fontLink) { fontLink = document.createElement("link"); fontLink.id = "admin-google-fonts"; fontLink.rel = "stylesheet"; document.head.appendChild(fontLink); }
     fontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(headingFont).replace(/%20/g, "+")}:wght@400;500;600;700&family=${encodeURIComponent(bodyFont).replace(/%20/g, "+")}:wght@400;500;600;700&display=swap`;
-  }, [payload?.config?.theme]);
+  }, [payload?.config?.theme, mode.light]);
 
   // inbox unread count — 30s polling
   useEffect(() => {
@@ -540,7 +563,7 @@ function PanelShell() {
             <p className="max-w-[62vw] truncate text-sm font-semibold leading-tight sm:max-w-none sm:text-[15px]">Ayesha</p>
           </div>
         </div>
-        <div className="relative hidden w-[clamp(220px,38vw,560px)] flex-none md:block">
+        <div className="relative hidden min-w-0 w-[clamp(220px,38vw,560px)] mx-3 shrink md:block">
           <div className="admin-search flex items-center gap-2 rounded-xl px-3 py-2">
             <SearchIcon className="h-4 w-4 opacity-60" />
             <input
@@ -582,6 +605,7 @@ function PanelShell() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          <AdminModeButton mode={mode}/>
           <button
             type="button"
             onClick={() => setPreview((v) => !v)}

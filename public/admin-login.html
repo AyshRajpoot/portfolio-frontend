@@ -140,9 +140,39 @@
         .card { padding: 26px 20px; border-radius: 16px; }
         body { padding: 14px; }
       }
+      :root.light { color-scheme:light; --bg:#f5f7fb; --surface:white; --border:#c4cede; --text:#162238; --muted:#475569; --danger:#b42334; }
+      .light .card, .light input { background:white; }
+      #admin-mode { position:fixed; top:16px; right:16px; display:flex; align-items:center; justify-content:center; border:1px solid currentColor; border-radius:50%; width:42px; height:42px; padding:0; background:var(--surface); color:var(--text); font:600 14px system-ui; cursor:pointer; }
+      #admin-mode svg { width:21px; height:21px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; }
+      .light #admin-mode .sun, :root:not(.light) #admin-mode .moon { display:none; }
+      @media(max-height:620px){ #admin-mode { position:absolute; } body { padding-top:80px; } }
     </style>
   </head>
   <body class="auth-checking">
+    <button type="button" id="admin-mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+
+    </button>
+    <script>
+      (() => {
+        const key = "ayesha.admin.mode";
+        const button = document.getElementById("admin-mode");
+        function render(light) {
+          document.documentElement.classList.toggle("light", light);
+
+          button.setAttribute("aria-label", "Switch admin to " + (light ? "dark" : "light") + " mode");
+        }
+        let light = false;
+        try { light = localStorage.getItem(key) === "light"; } catch {}
+        render(light);
+        button.onclick = () => {
+          light = !light;
+          render(light);
+          try { localStorage.setItem(key, light ? "light" : "dark"); } catch {}
+        };
+      })();
+    </script>
     <div id="auth-loading" aria-label="Checking admin session"><span class="spinner"></span>Checking session...</div>
     <main class="card">
       <div class="mark" aria-hidden="true">A</div>

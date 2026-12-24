@@ -1,16 +1,13 @@
- 
-
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import type { ProjectData, SiteData } from "@/lib/types";
 import { Pencil, Plus, Trash2, ArrowUp, ArrowDown, Upload, ExternalLink } from "lucide-react";
-import { TabShell, Field, IconInput, ImageUrlField, ListEditor } from "./parts";
+import { Field, IconInput, ImageUrlField, ListEditor } from "./parts";
 import { SectionVisibilityToggle } from "./SectionVisibilityToggle";
 
 interface Props {
@@ -26,6 +23,7 @@ const EMPTY: Omit<ProjectData, "id" | "order"> = {
 
 const required = (value: string, label: string) => (value.trim() ? null : `${label} is required`);
 const firstError = (...errors: (string | null)[]) => errors.find(Boolean) ?? null;
+const IMAGE_URL_RE = /^(https?:\/\/|\/|data:image\/)/i;
 
 export function ProjectsTab({ config, projects, reload }: Props) {
   const { toast } = useToast();
@@ -52,7 +50,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
         if (!response.ok || !result.url) throw new Error(result.error || "Image upload failed");
         uploaded.push({ url: result.url, caption: "" });
       }
-      setF({ images: [...form.images, ...uploaded] });
+      setForm((v) => ({ ...v, images: [...v.images, ...uploaded] }));
       toast({ title: `${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded`, description: "Images were uploaded to Cloudinary and added in selection order." });
     } catch (e) {
       toast({ title: "Image upload failed", description: String(e instanceof Error ? e.message : e), variant: "destructive" });
@@ -65,10 +63,21 @@ export function ProjectsTab({ config, projects, reload }: Props) {
     setEditing("new");
   };
   const openEdit = (p: ProjectData) => {
-    const { id: _id, order: _order, ...rest } = p;
-    setForm(rest);
+    const { id: _id, order: _order, visible: _visible, ...rest } = p;
+    setForm({ ...EMPTY, ...rest });
     setEditing(p);
   };
+
+  const duplicateHref = (() => {
+    const seen = new Set<string>();
+    for (const link of form.links) {
+      const key = link.href.trim().replace(/\/+$/, "").toLowerCase();
+      if (!key) continue;
+      if (seen.has(key)) return true;
+      seen.add(key);
+    }
+    return false;
+  })();
 
   const saveProject = async () => {
     const error = firstError(
@@ -76,18 +85,32 @@ export function ProjectsTab({ config, projects, reload }: Props) {
       required(form.description, "Project description"),
       form.tags.some((t) => !t.label.trim()) ? "Every tag needs a label" : null,
       form.links.some((l) => !l.label.trim() || !l.href.trim()) ? "Every link needs a label and URL" : null,
+      duplicateHref ? "Each link must point to a unique URL" : null,
+      form.images.some((img) => !img.url.trim()) ? "Every screenshot needs a valid image URL" : null,
+      form.images.some((img) => img.url.trim() && !IMAGE_URL_RE.test(img.url.trim())) ? "Screenshot URLs must start with http(s)://" : null,
     );
     if (error) {
-      toast({ title: "Required field missing", description: error, variant: "destructive" });
+      toast({ title: "Check the form", description: error, variant: "destructive" });
       return;
     }
     setBusy(true);
     try {
       const isNew = editing === "new";
+      const payload = {
+        ...form,
+        title: form.title.trim(),
+        divider: form.divider.trim(),
+        badge: form.badge.trim(),
+        subtitle: form.subtitle.trim(),
+        description: form.description.trim(),
+        links: form.links.map((l) => ({ ...l, label: l.label.trim(), href: l.href.trim(), icon: l.icon.trim() || "fa-solid fa-arrow-up-right-from-square" })),
+        tags: form.tags.map((t) => ({ ...t, label: t.label.trim(), icon: t.icon.trim() || "fa-solid fa-code" })),
+        images: form.images.map((img) => ({ url: img.url.trim(), caption: img.caption.trim() })),
+      };
       const res = await fetch(isNew ? "/api/admin/projects" : `/api/admin/projects/${(editing as ProjectData).id}`, {
         method: isNew ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "Save failed");
@@ -171,18 +194,25 @@ export function ProjectsTab({ config, projects, reload }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
-        <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio editor</p><h2 className="text-2xl font-semibold tracking-tight">Projects</h2></div>
-        <div className="flex items-center gap-2"><span className="admin-live-pill"><span /> Live editing</span><SectionVisibilityToggle section="projects" label="Projects" /></div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio editor</p>
+          <h2 className="text-2xl font-semibold tracking-tight">Projects</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="admin-live-pill"><span /> Live editing</span>
+          <SectionVisibilityToggle section="projects" label="Projects" />
+        </div>
       </div>
+
       <div className="rounded-xl border bg-card p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-           <h2 className="text-xl font-semibold">Projects</h2>
+          <h2 className="text-xl font-semibold">Projects</h2>
           <Button onClick={openNew} size="sm"><Plus className="mr-1 h-4 w-4" /> New Project</Button>
         </div>
 
-              <Field label="Section Heading (displayed above Projects)" required className="mb-4">
+        <Field label="Section Heading (displayed above Projects)" required className="mb-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Input value={head.label} onChange={(e) => setHead({ ...head, label: e.target.value })} placeholder="Label" />
             <Input required value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} placeholder="Title part 1" />
@@ -196,48 +226,73 @@ export function ProjectsTab({ config, projects, reload }: Props) {
       </div>
 
       <div className="space-y-2">
-        {projects.map((p, i) => (
-          <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-              <i className={p.icon || "fa-solid fa-star"}></i>
-            </span>
-            <div className="min-w-[9rem] flex-1">
-              <p className="truncate text-sm font-medium">{p.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{p.subtitle || p.divider}</p>
-              <p className="text-[10px] text-muted-foreground">{p.images.length} images · {p.tags.length} tags</p>
+        {projects.map((p, i) => {
+          const preview = (p.images || []).find((img) => img && img.url && IMAGE_URL_RE.test(img.url.trim()));
+          const tags = (p.tags || []).filter((t) => t && t.label && t.label.trim());
+          const links = (p.links || []).filter((l) => l && l.href && l.label);
+          return (
+            <div key={p.id} className="rounded-xl border bg-card p-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                  {preview ? (
+                    <img src={preview.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+                      <i className={p.badgeIcon || p.icon || "fa-solid fa-star"}></i>
+                    </span>
+                  )}
+                </span>
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="truncate text-sm font-medium">{p.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">{p.badge || p.subtitle || p.divider}</p>
+                  <p className="text-[11px] text-muted-foreground">{p.images.length} images · {tags.length} tags · {links.length} link{links.length === 1 ? "" : "s"}</p>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                  <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
+                    <span className="text-xs font-medium">{(visibilityOverrides[p.id] ?? p.visible !== false) ? "On" : "Off"}</span>
+                    <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, 1)} disabled={i === projects.length - 1} aria-label="Move down">
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(p)} aria-label="Edit">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(p)} aria-label="Delete">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+              {(tags.length > 0 || links.length > 0) && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-2.5">
+                  {tags.map((tag, ti) => (
+                    <span key={tag.label + ti} className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-[11px] font-medium">
+                      {tag.icon && <i className={`${tag.icon} text-[10px] text-primary`} aria-hidden="true"></i>}
+                      {tag.label}
+                    </span>
+                  ))}
+                  {links[0]?.href && (
+                    <a
+                      href={links[0].href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ml-auto inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition hover:border-primary hover:bg-accent hover:text-primary"
+                      title={`Open ${p.title} live website`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {links[0].label || "View Live Site"}
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
-             <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
-              <span className="text-xs font-medium">{(visibilityOverrides[p.id] ?? p.visible !== false) ? "On" : "Off"}</span>
-               <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
-             </div>
-             <div className="ml-auto flex shrink-0 gap-1">
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
-                <ArrowUp className="h-4 w-4" />
-              </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, 1)} disabled={i === projects.length - 1} aria-label="Move down">
-                <ArrowDown className="h-4 w-4" />
-              </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(p)} aria-label="Edit">
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(p)} aria-label="Delete">
-               <Trash2 className="h-4 w-4" />
-               </Button>
-             </div>
-             {p.links[0]?.href && (
-               <a
-                 href={p.links[0].href}
-                 target="_blank"
-                 rel="noreferrer"
-                 className="order-last inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition hover:border-primary hover:bg-accent hover:text-primary sm:order-none sm:w-auto"
-                 title={`Open ${p.title} live website`}
-               >
-                 <ExternalLink className="h-3.5 w-3.5" />
-                 View Live Site
-               </a>
-             )}
-          </div>
-        ))}
+          );
+        })}
         {projects.length === 0 && (
           <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
             No projects yet — add one with &quot;New Project&quot;
@@ -268,11 +323,19 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                 <Input value={form.badge} onChange={(e) => setF({ badge: e.target.value })} placeholder="Featured Project" />
               </Field>
             </div>
-            <Field label="Description" required hint="Use **text** for bold">
-              <Textarea required value={form.description} onChange={(e) => setF({ description: e.target.value })} className="min-h-24" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Badge Icon (round circle above title)" hint="Shown inside the circular medallion on the project card">
+                <IconInput value={form.badgeIcon} onChange={(v) => setF({ badgeIcon: v })} />
+              </Field>
+              <Field label="Fallback Icon" hint="Shown when a project has no screenshots">
+                <IconInput value={form.icon} onChange={(v) => setF({ icon: v })} />
+              </Field>
+            </div>
+            <Field label="Description" required hint="Full description is shown under the project. Use **text** for bold.">
+              <Textarea required value={form.description} onChange={(e) => setF({ description: e.target.value })} className="min-h-28" />
             </Field>
 
-            <Field label="Links (Visit button)">
+            <Field label="Links (one button per link)" hint="Each unique URL becomes a separate button on the project card. Duplicate URLs are not allowed.">
               <ListEditor
                 items={form.links}
                 onChange={(links) => setF({ links })}
@@ -288,31 +351,35 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                   </div>
                 )}
               />
+              {duplicateHref && (
+                <p className="mt-2 text-xs font-medium text-destructive">Two or more buttons use the same URL. Change or remove the duplicate.</p>
+              )}
             </Field>
 
-            <Field label="Tech Tags">
+            <Field label="Tech Tags" hint="Shown as floating labels beside the laptop on desktop and as wrapped chips on mobile.">
               <ListEditor
                 items={form.tags}
                 onChange={(tags) => setF({ tags })}
-                 create={() => ({ icon: "fa-solid fa-code", label: "Tech" })}
+                create={() => ({ icon: "fa-solid fa-code", label: "Tech" })}
                 addLabel="Add Tag"
+                grid
                 render={(item, update) => (
-                  <div className="grid gap-2 sm:grid-cols-[auto_1fr]">
-                    <IconInput value={item.icon} onChange={(v) => update({ ...item, icon: v })} />
+                  <div className="space-y-2">
                     <Input required value={item.label} onChange={(e) => update({ ...item, label: e.target.value })} placeholder="Node.js" />
+                    <IconInput value={item.icon} onChange={(v) => update({ ...item, icon: v })} />
                   </div>
                 )}
               />
             </Field>
 
-             <Field label="Project Screenshots" hint="Add multiple images, upload them directly to Cloudinary, then use the arrows to set their carousel order.">
-               <label className="mb-3 block">
-                 <input type="file" accept="image/*" multiple hidden onChange={(e) => uploadProjectImages(e.target.files)} />
-                 <span className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-sm font-medium text-muted-foreground transition hover:border-primary hover:bg-accent">
-                   <Upload className="h-4 w-4" /> {uploadingImages ? "Uploading to Cloudinary..." : "Choose multiple images"}
-                 </span>
-               </label>
-               <ListEditor
+            <Field label="Project Screenshots" hint="Add multiple images, upload them directly to Cloudinary, then use the arrows to set their carousel order. Empty rows are not allowed.">
+              <label className="mb-3 block">
+                <input type="file" accept="image/*" multiple hidden onChange={(e) => { uploadProjectImages(e.target.files); e.target.value = ""; }} />
+                <span className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-sm font-medium text-muted-foreground transition hover:border-primary hover:bg-accent">
+                  <Upload className="h-4 w-4" /> {uploadingImages ? "Uploading to Cloudinary..." : "Choose multiple images"}
+                </span>
+              </label>
+              <ListEditor
                 items={form.images}
                 onChange={(images) => setF({ images })}
                 create={() => ({ url: "", caption: "" })}
@@ -320,7 +387,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                 render={(item, update) => (
                   <div className="space-y-2">
                     <ImageUrlField label="" value={item.url} onChange={(v) => update({ ...item, url: v })} />
-             <Input value={item.caption} onChange={(e) => update({ ...item, caption: e.target.value })} placeholder="Caption (text below the slide)" />
+                    <Input value={item.caption} onChange={(e) => update({ ...item, caption: e.target.value })} placeholder="Caption (text below the slide)" />
                   </div>
                 )}
               />

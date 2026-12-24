@@ -88,7 +88,7 @@ export function IconInput({
 // ─── generic ordered list editor ───
 
 export function ListEditor<T>({
-  items, onChange, create, render, addLabel, compact,
+  items, onChange, create, render, addLabel, compact, grid,
 }: {
   items: T[];
   onChange: (items: T[]) => void;
@@ -96,6 +96,7 @@ export function ListEditor<T>({
   render: (item: T, update: (next: T) => void) => React.ReactNode;
   addLabel: string;
   compact?: boolean;
+  grid?: boolean;
 }) {
   const move = (i: number, d: number) => {
     const next = [...items];
@@ -106,6 +107,7 @@ export function ListEditor<T>({
   };
   return (
     <div className="space-y-2">
+      <div className={grid ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
       {items.map((item, i) => (
         <div key={i} className="rounded-lg border bg-card/50 p-3">
           <div className="mb-2 flex items-center justify-between">
@@ -129,6 +131,7 @@ export function ListEditor<T>({
           })}
         </div>
       ))}
+      </div>
       <Button
         type="button"
         variant="outline"

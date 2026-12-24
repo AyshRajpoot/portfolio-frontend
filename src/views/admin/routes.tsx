@@ -1,3 +1,4 @@
+import { SkillSkeleton } from "@/components/ui/skeletons";
 import type { ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { DashboardTab, PasswordTab, SkillsTab } from "@/components/admin/MiscTabs";
@@ -49,7 +50,7 @@ const ProjectsPage = function ProjectsPage() {
 
 const SkillsPage = function SkillsPage() {
   const { payload, reload } = useAdmin();
-  if (!payload) return <PageLoading />;
+  if (!payload) return <SkillSkeleton admin />;
   return <SkillsTab config={payload.config} skills={payload.skills} reload={reload} />;
 };
 

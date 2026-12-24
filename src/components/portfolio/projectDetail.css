@@ -1,0 +1,277 @@
+/* ─── Project detail page: /project/<slug> — overview + technologies ─── */
+.pf-root.pd-root{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 70% 46% at 12% 0%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 62%),
+    radial-gradient(ellipse 55% 40% at 96% 10%,color-mix(in srgb,var(--acc) 8%,transparent),transparent 60%),
+    var(--bg);
+}
+
+.pf-root .pd-page{
+  padding:calc(var(--nav-height,64px) + clamp(30px,4.5vw,54px)) 0 clamp(56px,8vw,100px);
+  min-height:100vh;overflow:visible;
+}
+.pf-root .pd-wrap{width:min(var(--content-width,1100px),90%);margin:auto}
+
+.pf-root .pd-back{
+  display:inline-flex;align-items:center;gap:9px;margin-bottom:clamp(20px,2.8vw,30px);
+  color:var(--mut);font:600 .83rem/1 var(--fb);
+  transition:color .2s,gap .2s;
+}
+.pf-root .pd-back:hover{color:var(--accent-text);gap:13px}
+.pf-root .pd-back i{font-size:.74rem}
+
+/* hero — eyebrow on top, medallion icon inline with the project name */
+.pf-root .pd-hero{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+  margin-bottom:clamp(26px,4vw,42px);
+}
+.pf-root .pd-title-row{
+  display:flex;align-items:center;justify-content:center;gap:clamp(11px,1.6vw,17px);
+  max-width:100%;text-align:left;
+}
+.pf-root .pd-medallion{
+  display:grid;place-items:center;flex-shrink:0;
+  width:clamp(52px,5.4vw,66px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--acc) 38%,var(--card2)),var(--card));
+  border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent);
+  color:var(--accent-text);font-size:clamp(1.05rem,1.8vw,1.35rem);
+  box-shadow:0 0 0 7px color-mix(in srgb,var(--acc) 9%,transparent),0 16px 34px color-mix(in srgb,#000 28%,transparent);
+}
+.pf-root .pd-eyebrow{
+  display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;
+  border:1px solid color-mix(in srgb,var(--acc) 30%,var(--brd));
+  background:color-mix(in srgb,var(--acc) 9%,transparent);
+  color:var(--accent-text);font:700 .65rem/1.35 var(--fb);letter-spacing:.13em;text-transform:uppercase;
+  max-width:100%;
+}
+.pf-root .pd-hero h1{
+  margin:0;font-size:clamp(1.6rem,3.8vw,2.65rem);line-height:1.14;letter-spacing:-.015em;
+  font-weight:var(--heading-weight,700);color:var(--txt);max-width:860px;
+  text-wrap:balance;overflow-wrap:anywhere;
+}
+.pf-root .pd-subtitle{
+  color:var(--mut);font-size:clamp(.94rem,1.5vw,1.05rem);line-height:1.65;
+  max-width:680px;margin:0;text-align:center;
+}
+
+/* content cards — single column: overview then technologies */
+.pf-root .pd-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.2vw,24px);
+  max-width:960px;margin-inline:auto;
+}
+.pf-root section.pd-card, .pf-root .pd-card{
+  position:relative;padding:clamp(20px,3.2vw,34px);overflow:hidden;
+  border:1px solid var(--brd);border-radius:18px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card) 96%,transparent),color-mix(in srgb,var(--card2) 42%,var(--card)));
+  box-shadow:var(--card-shadow,0 14px 34px #0002);
+  text-align:left;
+}
+.pf-root .pd-card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 70%,transparent),transparent);
+}
+.pf-root .pd-card-head{
+  display:flex;align-items:center;gap:13px;
+  margin-bottom:clamp(14px,2vw,20px);padding-bottom:15px;border-bottom:1px solid var(--brd);
+}
+.pf-root .pd-card-icon{
+  display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;
+  background:color-mix(in srgb,var(--acc) 13%,transparent);
+  border:1px solid color-mix(in srgb,var(--acc) 26%,var(--brd));
+  color:var(--accent-text);font-size:.96rem;
+}
+.pf-root .pd-card-head > div{min-width:0}
+.pf-root .pd-card-head h2{margin:0;font-size:clamp(1.04rem,1.7vw,1.26rem);line-height:1.25;color:var(--txt)}
+.pf-root .pd-card-head p{margin:3px 0 0;color:var(--mut);font-size:.8rem;line-height:1.4}
+.pf-root .pd-count-badge{
+  display:grid;place-items:center;flex:none;margin-left:auto;
+  min-width:34px;height:34px;padding:0 9px;border-radius:10px;
+  background:color-mix(in srgb,var(--acc) 13%,transparent);
+  border:1px solid color-mix(in srgb,var(--acc) 30%,var(--brd));
+  color:var(--accent-text);font:700 .86rem/1 var(--fh);
+}
+
+/* overview */
+.pf-root .pd-desc{
+  display:grid;gap:14px;max-width:78ch;
+  color:color-mix(in srgb,var(--txt) 88%,var(--mut));
+  font-size:clamp(.94rem,1.2vw,1.02rem);line-height:1.86;
+}
+.pf-root .pd-desc p{margin:0}
+.pf-root .pd-desc b{color:var(--txt);font-weight:700}
+.pf-root .pd-empty{
+  margin:0;padding:18px;border-radius:12px;border:1px dashed var(--brd);
+  color:var(--mut);font-size:.88rem;text-align:center;background:color-mix(in srgb,var(--card2) 40%,transparent);
+}
+
+/* one unified details card: overview + technologies together */
+.pf-root .pd-single{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card) 96%,transparent),color-mix(in srgb,var(--acc) 5%,var(--card)));
+}
+.pf-root .pd-block + .pd-block{
+  margin-top:clamp(22px,3vw,30px);padding-top:clamp(20px,2.8vw,28px);
+  border-top:1px solid var(--brd);
+}
+
+/* technologies — enhanced tiles with the same top-line sweep as technical skills */
+.pf-root .pd-tech-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px;
+  list-style:none;margin:0;padding:0;
+}
+.pf-root .pd-tech{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  min-height:112px;min-width:0;padding:17px 11px 14px;border-radius:16px;
+  border:1px solid color-mix(in srgb,var(--acc) 18%,var(--brd));
+  background:
+    radial-gradient(circle at 84% 6%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 46%),
+    linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,transparent),color-mix(in srgb,var(--card2) 46%,transparent));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 5%,transparent);
+  text-align:center;
+  transition:border-color .22s,background .22s,transform .22s,box-shadow .22s;
+}
+.pf-root .pd-tech::before{
+  content:"";position:absolute;top:0;left:-45%;width:45%;height:2px;z-index:2;
+  background:linear-gradient(90deg,transparent,var(--acc),transparent);
+  box-shadow:0 0 12px color-mix(in srgb,var(--acc) 65%,transparent);
+  opacity:0;pointer-events:none;
+}
+.pf-root .pd-tech-icon{
+  display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 22%,var(--card)),color-mix(in srgb,var(--acc) 9%,var(--card)));
+  border:1px solid color-mix(in srgb,var(--acc) 30%,var(--brd));
+  color:var(--accent-text);font-size:1.05rem;
+  box-shadow:0 8px 18px color-mix(in srgb,var(--acc) 14%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent);
+  transition:transform .25s,background .25s,color .25s,border-color .25s,box-shadow .25s;
+}
+.pf-root .pd-tech-label{
+  min-width:0;font:600 .85rem/1.28 var(--fb);color:var(--txt);overflow-wrap:anywhere;text-wrap:balance;
+}
+.pf-root .pd-tech:hover{
+  border-color:color-mix(in srgb,var(--acc) 60%,var(--brd));
+  background:
+    radial-gradient(circle at 84% 6%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 50%),
+    color-mix(in srgb,var(--acc) 7%,var(--card));
+  transform:translateY(-4px);
+  box-shadow:0 14px 28px color-mix(in srgb,#000 20%,transparent),0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent);
+}
+.pf-root .pd-tech:hover .pd-tech-icon{
+  background:linear-gradient(145deg,var(--acc),var(--acc-d));border-color:transparent;color:#fff;
+  transform:translateY(-1px) scale(1.04);
+  box-shadow:0 10px 22px color-mix(in srgb,var(--acc) 35%,transparent);
+}
+
+/* soft breathing glow layered under each tile, staggered like the skill sweep */
+.pf-root .pd-tech::after{
+  content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 62%);
+}
+@keyframes pd-tech-sweep{0%{left:-45%;opacity:0}14%{opacity:1}55%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes pd-tech-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pd-tech-pulse{0%,100%{opacity:0}50%{opacity:.85}}
+.pf-root .pd-page[data-animate="true"] .pd-tech::before{
+  animation:pd-tech-sweep 4.2s ease-in-out infinite;
+}
+.pf-root .pd-page[data-animate="true"] .pd-tech::after{
+  animation:pd-tech-pulse 5.2s ease-in-out infinite;
+  animation-delay:calc(var(--i,0) * 200ms + 1s);
+}
+.pf-root .pd-page[data-animate="true"] .pd-tech:nth-child(2n)::before{animation-delay:.55s}
+.pf-root .pd-page[data-animate="true"] .pd-tech:nth-child(3n)::before{animation-delay:1.1s}
+.pf-root .pd-page[data-animate="true"] .pd-tech:nth-child(5n)::before{animation-delay:1.65s}
+.pf-root .pd-page[data-animate="true"] .pd-tech{
+  animation:pd-tech-in .55s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay:calc(var(--i,0) * 55ms);
+}
+
+/* footer actions — identical buttons, white text, one row on every screen */
+.pf-root .pd-stack-foot{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;
+  margin-top:24px;padding-top:18px;border-top:1px solid var(--brd);
+}
+.pf-root .pd-stack-foot .pd-btn{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-width:0;min-height:42px;padding:9px 12px;
+  border-radius:12px;border:1px solid transparent;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 86%,#0a2a5a),color-mix(in srgb,var(--acc-d) 82%,#0a2a5a));
+  color:#fff;font:700 .8rem/1.2 var(--fb);white-space:nowrap;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 22%,transparent);
+  transition:transform .2s,filter .2s,box-shadow .2s;
+}
+.pf-root .pd-stack-foot .pd-btn::after{
+  content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:44%;z-index:-1;
+  background:linear-gradient(100deg,transparent,#ffffff3d,transparent);
+  transform:skewX(-18deg);pointer-events:none;transition:left .55s ease;
+}
+.pf-root .pd-stack-foot .pd-btn:hover::after{left:125%}
+.pf-root .pd-stack-foot .pd-btn i{
+  display:inline-block;flex:none;width:1.05em;text-align:center;
+  color:#fff;font-size:.74rem;line-height:1;
+}
+.pf-root .pd-stack-foot .pd-btn:hover{
+  filter:brightness(1.07);transform:translateY(-2px);color:#fff;
+  box-shadow:0 12px 26px color-mix(in srgb,var(--acc) 30%,transparent);
+}
+.pf-root .pd-stack-foot .pd-btn:active{transform:translateY(0)}
+.pf-root .pd-stack-foot .pd-btn:only-child{grid-column:1 / -1;justify-self:center;width:min(100%,220px)}
+
+/* not found */
+.pf-root .pd-notfound-card{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;
+  max-width:520px;margin:clamp(26px,7vw,80px) auto 0;padding:clamp(26px,5vw,44px);
+  border:1px solid var(--brd);border-radius:20px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card) 96%,transparent),color-mix(in srgb,var(--card2) 48%,var(--card)));
+  box-shadow:var(--card-shadow,0 14px 34px #0002);
+}
+.pf-root .pd-notfound-card h1{margin:0;font-size:clamp(1.45rem,3.2vw,2rem);color:var(--txt)}
+.pf-root .pd-notfound-card p{margin:0;color:var(--mut);font-size:.94rem;line-height:1.65;max-width:380px}
+.pf-root .pd-notfound-card .btn{
+  margin-top:4px;padding:10px 20px;border-radius:12px;font-size:.84rem;color:#fff;font-weight:700;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 86%,#0a2a5a),color-mix(in srgb,var(--acc-d) 82%,#0a2a5a));
+  border-color:transparent;
+}
+
+/* responsive */
+@media (max-width:600px){
+  .pf-root .pd-page{padding-top:calc(var(--nav-height,64px) + 24px)}
+  .pf-root .pd-back{margin-bottom:18px;font-size:.79rem}
+  .pf-root .pd-hero{gap:9px;margin-bottom:24px}
+  .pf-root .pd-title-row{gap:11px}
+  .pf-root .pd-medallion{width:46px;font-size:.96rem;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 9%,transparent),0 12px 26px color-mix(in srgb,#000 26%,transparent)}
+  .pf-root .pd-eyebrow{padding:3px 8px;font-size:.57rem;letter-spacing:.11em}
+  .pf-root .pd-hero h1{font-size:clamp(1.36rem,6.4vw,1.82rem);line-height:1.16}
+  .pf-root .pd-subtitle{font-size:.92rem}
+  .pf-root section.pd-card, .pf-root .pd-card{padding:18px 15px;border-radius:16px}
+  .pf-root .pd-card-head{gap:11px;margin-bottom:15px;padding-bottom:13px}
+  .pf-root .pd-card-icon{width:38px;height:38px;border-radius:11px;font-size:.88rem}
+  .pf-root .pd-count-badge{min-width:30px;height:30px;border-radius:9px;font-size:.8rem}
+  .pf-root .pd-desc{font-size:.92rem;line-height:1.8;gap:12px}
+  .pf-root .pd-block + .pd-block{margin-top:20px;padding-top:18px}
+  .pf-root .pd-tech-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pf-root .pd-tech{min-height:98px;padding:14px 8px 12px;gap:8px;border-radius:13px}
+  .pf-root .pd-tech-icon{width:36px;height:36px;border-radius:11px;font-size:.9rem}
+  .pf-root .pd-tech-label{font-size:.78rem;line-height:1.24}
+  .pf-root .pd-stack-foot{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:18px;padding-top:15px}
+  .pf-root .pd-stack-foot .pd-btn{padding:9px 8px;gap:6px;font-size:.75rem;border-radius:11px}
+  .pf-root .pd-stack-foot .pd-btn:last-child:nth-child(odd){grid-column:1 / -1}
+}
+@media (max-width:360px){
+  .pf-root .pd-title-row{gap:9px}
+  .pf-root .pd-medallion{width:42px;font-size:.86rem}
+  .pf-root .pd-hero h1{font-size:1.3rem}
+  .pf-root .pd-stack-foot{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .pf-root .pd-stack-foot .pd-btn{padding:9px 5px;gap:5px;font-size:.69rem;border-radius:10px}
+  .pf-root .pd-stack-foot .pd-btn i{font-size:.64rem}
+  .pf-root .pd-tech-grid{gap:7px}
+  .pf-root .pd-tech{min-height:90px;padding:12px 6px 10px}
+  .pf-root .pd-tech-label{font-size:.74rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .pf-root .pd-page[data-animate="true"] .pd-tech,
+  .pf-root .pd-page[data-animate="true"] .pd-tech::before,
+  .pf-root .pd-page[data-animate="true"] .pd-tech::after{animation:none!important}
+  .pf-root .pd-page[data-animate="true"] .pd-tech::before{display:none}
+  .pf-root .pd-stack-foot .pd-btn::after{display:none}
+}

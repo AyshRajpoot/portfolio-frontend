@@ -1,3 +1,5 @@
+import "../portfolio/projects.css";
+import "../portfolio/skills.css";
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
   return <span className={`ui-skeleton ${className}`} style={style} aria-hidden="true" />;
 }
@@ -73,50 +75,166 @@ export function AdminLoginSkeleton() {
   );
 }
 
-export function PortfolioSkeleton() {
+export function SkillSkeleton({ admin = false }: { admin?: boolean }) {
   return (
-    <div className="portfolio-loading min-h-screen" aria-label="Loading portfolio">
-      <div className="portfolio-skeleton-nav mx-auto flex h-16 max-w-[1100px] items-center justify-between px-[5%]">
-        <Skeleton className="h-6 w-24 rounded-md" />
-        <div className="hidden gap-6 md:flex">
-          <Skeleton className="h-4 w-12" /><Skeleton className="h-4 w-16" />
-          <Skeleton className="h-4 w-14" /><Skeleton className="h-4 w-16" />
-        </div>
-        <Skeleton className="h-10 w-24 rounded-xl" />
+    <div className="orbit-shell skill-loading" aria-label="Loading skills" aria-busy="true">
+      <div className="mb-6 grid justify-items-center gap-3">
+        <Skeleton className="h-4 w-28"/>
+        <Skeleton className="h-8 w-52 max-w-full"/>
       </div>
-      <main className="mx-auto max-w-[1100px] space-y-16 px-[5%] py-16 md:py-24">
-        <section className="grid items-center gap-10 md:grid-cols-[1.15fr_.85fr]">
-          <div className="space-y-5">
-            <Skeleton className="h-7 w-40 rounded-full" />
-            <Skeleton className="h-12 w-full max-w-xl rounded-lg" />
-            <Skeleton className="h-5 w-3/4 max-w-lg" />
-            <div className="flex gap-3"><Skeleton className="h-11 w-32 rounded-xl" /><Skeleton className="h-11 w-32 rounded-xl" /></div>
-            <div className="grid max-w-lg grid-cols-3 gap-3 pt-5">
-              <Skeleton className="h-20 rounded-xl" /><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-20 rounded-xl" />
-            </div>
+      <div className="skill-explorer">
+        <div className="skill-tabs">
+          {Array.from({length:6}, (_, i) => <Skeleton className="skill-placeholder" key={i}/>)}
+        </div>
+        <div className="skill-stage">
+          <Skeleton className="skill-placeholder-core"/>
+          <div className="skill-placeholder-ring">
+            {Array.from({length:6}, (_, i) => {
+              const angle = i * Math.PI / 3 + .14;
+              return <Skeleton key={i} style={{position:"absolute",width:"31%",height:"9%",borderRadius:"30px",
+                left:(50 + Math.cos(angle)*50)+"%",top:(50 + Math.sin(angle)*50)+"%",transform:"translate(-50%,-50%)"}}/>;
+            })}
           </div>
-          <Skeleton className="mx-auto aspect-[3/4] w-full max-w-xs rounded-2xl" />
-        </section>
-        <SkeletonSection titleWidth="36%" />
-        <section>
-          <div className="mb-8 space-y-3"><Skeleton className="mx-auto h-4 w-24" /><Skeleton className="mx-auto h-8 w-64" /></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-2xl" />)}
-          </div>
-        </section>
-        <SkeletonSection titleWidth="42%" />
-        <section className="space-y-5"><Skeleton className="h-44 w-full rounded-2xl" /><Skeleton className="h-36 w-full rounded-2xl" /></section>
-      </main>
+        </div>
+      </div>
+      {admin && <div className="mt-6 grid gap-2">{Array.from({length:6},(_,i)=><Skeleton className="h-16 rounded-xl" key={i}/>)}</div>}
     </div>
   );
 }
 
-function SkeletonSection({ titleWidth }: { titleWidth: string }) {
+/** Screen-accurate project card: round medallion header, eyebrow, title, laptop, concise summary and two buttons. */
+function ProjectSkeleton({ withHeading = true }: { withHeading?: boolean }) {
   return (
-    <section className="space-y-8">
-      <div className="space-y-3"><Skeleton className="h-4 w-24" /><Skeleton className="h-9" style={{ width: titleWidth }} /><Skeleton className="h-4 w-2/3 max-w-xl" /></div>
-      <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-48 rounded-2xl" /><Skeleton className="h-48 rounded-2xl" /></div>
+    <section aria-label="Loading projects" className="sk-projects">
+      {withHeading && (
+        <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center md:mb-14">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-8 w-56 max-w-[80%] rounded-lg" />
+          <Skeleton className="h-4 w-72 max-w-[90%]" />
+        </div>
+      )}
+      {[0, 1].map((card) => (
+        <div key={card} className="project-showcase">
+          <div className="project-head">
+            <Skeleton className="h-5 w-24 rounded-lg" />
+            <div className="project-title-row">
+              <Skeleton className="h-[clamp(48px,4.8cqw,60px)] w-[clamp(48px,4.8cqw,60px)] rounded-full" />
+              <Skeleton className="h-7 w-48 max-w-[62vw] rounded-lg" />
+            </div>
+          </div>
+          <div className="device-layout">
+            <div className="laptop"><Skeleton className="screen-placeholder" /></div>
+          </div>
+          <div className="mx-auto mt-8 grid max-w-[64ch] gap-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <div className="project-links">
+            <Skeleton className="h-11 w-40 rounded-full" />
+            <Skeleton className="h-11 w-44 rounded-full" />
+          </div>
+          {card === 0 && <div className="mt-12 border-t border-white/10 md:mt-16" />}
+        </div>
+      ))}
     </section>
+  );
+}
+
+export function PortfolioSkeleton() {
+  const projectsOnly = window.location.pathname === "/projects" || window.location.hash === "#projects";
+  const skillsOnly = window.location.pathname === "/skills" || window.location.hash === "#skills";
+  let light = false;
+  try { light = localStorage.getItem("ayesha.portfolio.mode") === "light"; } catch {}
+  const divider = "border-t border-white/10";
+  return (
+    <div className={"portfolio-loading min-h-screen" + (light ? " skeleton-light" : "")} aria-label="Loading portfolio">
+      <div className="portfolio-skeleton-nav mx-auto flex h-16 w-[88%] max-w-[1250px] items-center justify-between gap-4">
+        <Skeleton className="h-6 w-24 rounded-md" />
+        <div className="hidden items-center gap-7 md:flex">
+          {[44, 58, 50, 58, 46].map((w, i) => <Skeleton key={i} className="h-3.5 rounded-md" style={{ width: w }} />)}
+        </div>
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-[42px] w-[42px] rounded-full" />
+          <Skeleton className="hidden h-10 w-24 rounded-xl sm:block" />
+        </div>
+      </div>
+      <main className="mx-auto w-[88%] max-w-[1250px]">
+        {projectsOnly ? <div className="py-14"><ProjectSkeleton /></div> : skillsOnly ? <div className="py-14"><SkillSkeleton /></div> : <>
+        <section className="grid min-h-[78vh] items-center gap-10 pb-16 pt-14 md:grid-cols-[1.15fr_.85fr] md:pb-20 md:pt-24">
+          <div className="space-y-4">
+            <Skeleton className="h-7 w-44 rounded-full" />
+            <div className="space-y-2.5 pt-1">
+              <Skeleton className="h-11 w-full max-w-xl rounded-lg" />
+              <Skeleton className="h-11 w-3/4 max-w-md rounded-lg" />
+            </div>
+            <Skeleton className="h-6 w-52 max-w-full rounded-md" />
+            <div className="space-y-2 pt-1">
+              <Skeleton className="h-4 w-full max-w-lg" />
+              <Skeleton className="h-4 w-4/5 max-w-md" />
+            </div>
+            <div className="flex gap-3 pt-2"><Skeleton className="h-11 w-36 rounded-xl" /><Skeleton className="h-11 w-36 rounded-xl" /></div>
+            <div className="grid max-w-lg grid-cols-3 gap-2.5 pt-3">
+              <Skeleton className="h-[72px] rounded-xl" /><Skeleton className="h-[72px] rounded-xl" /><Skeleton className="h-[72px] rounded-xl" />
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[180px] space-y-3.5 md:max-w-xs">
+            <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+            <div className="hidden space-y-1.5 md:block">
+              <Skeleton className="h-4 w-36 rounded-md" />
+              <Skeleton className="h-3 w-28 rounded-md" />
+            </div>
+            <div className="hidden flex-wrap justify-center gap-2 md:flex">
+              <Skeleton className="h-7 w-24 rounded-xl" /><Skeleton className="h-7 w-28 rounded-xl" /><Skeleton className="h-7 w-20 rounded-xl" />
+            </div>
+          </div>
+        </section>
+        <div className={divider + " py-14 md:py-20"}><ProjectSkeleton /></div>
+        <div className={divider + " py-14 md:py-20"}><SkillSkeleton /></div>
+        <div className={divider + " py-14 md:py-20"}>
+          <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-8 w-64 max-w-[80%] rounded-lg" />
+          </div>
+          <div className="mx-auto max-w-3xl rounded-xl border border-white/10 p-6 text-center md:p-8">
+            <Skeleton className="mx-auto mb-5 h-6 w-44 rounded-md" />
+            <div className="mx-auto grid max-w-xl gap-2.5">
+              <Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-full" /><Skeleton className="mx-auto h-4 w-3/4" />
+            </div>
+          </div>
+        </div>
+        <div className={divider + " py-14 md:py-20"}>
+          <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-8 w-56 max-w-[80%] rounded-lg" />
+          </div>
+          <div className="mb-8 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="grid min-h-[150px] place-items-center gap-3 rounded-xl border border-white/10 p-4">
+                <Skeleton className="h-11 w-11 rounded-xl" />
+                <Skeleton className="h-4 w-20 rounded-md" />
+                <Skeleton className="h-3 w-28 rounded-md" />
+              </div>
+            ))}
+          </div>
+          <div className="mb-8 grid gap-0 overflow-hidden rounded-xl border border-white/10 md:grid-cols-[.56fr_1.44fr]">
+            <div className="space-y-3 border-b border-white/10 p-6 md:border-b-0 md:border-r">
+              <Skeleton className="h-11 w-11 rounded-xl" />
+              <Skeleton className="h-4 w-32 rounded-md" />
+              <Skeleton className="h-3 w-44 max-w-full rounded-md" />
+            </div>
+            <div className="grid gap-3 p-6 sm:grid-cols-2">
+              <Skeleton className="h-10 rounded-xl" /><Skeleton className="h-10 rounded-xl" />
+              <Skeleton className="h-10 rounded-xl sm:col-span-2" />
+              <Skeleton className="h-24 rounded-xl sm:col-span-2" />
+              <Skeleton className="h-11 w-40 rounded-xl" />
+            </div>
+          </div>
+          <Skeleton className="h-40 w-full rounded-xl" />
+        </div>
+        <div className={divider + " py-6"}><Skeleton className="mx-auto h-3.5 w-64 max-w-[80%] rounded-md" /></div>
+        </>}
+      </main>
+    </div>
   );
 }
 

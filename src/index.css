@@ -219,7 +219,7 @@ body::-webkit-scrollbar {
 .admin-root.admin-loading .admin-content {
   background: #070d1b;
 }
-.portfolio-loading { background: #0a0f16; color: #fff; }
+.portfolio-loading { background: #07111f; color: #eef4fb; --card: #11243a; --foreground: #cfe0f5; }
 .cv-loading { min-height: 80vh; }
 .admin-operation-overlay {
   position: fixed;

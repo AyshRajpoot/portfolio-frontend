@@ -1,0 +1,145 @@
+/* ─── Project showcase (container-query driven) ─── */
+.project-showcase{
+  container-type:inline-size;
+  width:100%;max-width:1160px;margin-inline:auto;text-align:center;
+}
+.pf-root .project-showcase+.project-showcase{
+  margin-top:clamp(56px,6.5vw,100px);padding-top:clamp(56px,6.5vw,100px);border-top:1px solid var(--brd)
+}
+
+/* header: eyebrow on top, then the round icon inline with the project name */
+.project-head{display:flex;flex-direction:column;align-items:center;gap:9px}
+.project-showcase .project-eyebrow{margin-bottom:1px}
+.project-showcase .project-title-row{
+  display:flex;align-items:center;justify-content:center;
+  gap:clamp(10px,1.5cqw,15px);max-width:100%;text-align:left;
+}
+.project-showcase .project-medallion{
+  display:grid;place-items:center;flex-shrink:0;
+  width:clamp(48px,4.8cqw,60px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--acc) 38%,var(--card2)),var(--card));
+  border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent);
+  color:var(--accent-text);font-size:clamp(1rem,1.8cqw,1.3rem);
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 10%,transparent),0 14px 30px color-mix(in srgb,#000 30%,transparent);
+}
+.project-showcase .project-eyebrow{
+  display:inline-flex;align-items:center;justify-content:center;max-width:100%;
+  padding:4px 10px;border-radius:8px;
+  background:color-mix(in srgb,var(--acc) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);
+  color:var(--accent-text);font:700 clamp(.58rem,.95cqw,.68rem)/1.3 var(--fb);
+  letter-spacing:.13em;text-transform:uppercase;overflow-wrap:anywhere;
+}
+.pf-root .project-showcase h3{
+  margin:0;min-width:0;font:700 clamp(1.18rem,2.35cqw,1.72rem)/1.26 var(--fh);
+  letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere;max-width:42ch;color:var(--txt);
+}
+.project-showcase .project-subtitle{margin-top:2px;color:var(--mut);font:600 clamp(.8rem,1.15cqw,.92rem)/1.5 var(--fb);text-align:center}
+
+/* centered laptop mockup */
+.project-showcase .device-layout{
+  display:block;width:100%;max-width:960px;margin:clamp(22px,3cqw,38px) auto 0;
+}
+.device-layout>*{min-width:0}
+.device-layout .laptop{
+  position:relative;width:100%;
+  padding:clamp(6px,1.25cqw,14px) clamp(6px,1.25cqw,14px) clamp(12px,2.1cqw,22px);
+  background:#080e19;border:1px solid #526985;
+  border-radius:clamp(10px,1.8cqw,20px) clamp(10px,1.8cqw,20px) 0 0;
+  box-shadow:0 1.3cqw 3cqw #02081925;margin-bottom:clamp(12px,2cqw,22px);
+}
+.device-layout .laptop::after{
+  content:"";position:absolute;top:100%;left:-6%;width:112%;height:clamp(10px,2cqw,22px);
+  background:linear-gradient(180deg,#adbdcf,#71859e);
+  border-radius:0 0 clamp(8px,1.8cqw,18px) clamp(8px,1.8cqw,18px);
+}
+.device-layout .laptop::before{
+  content:"";position:absolute;top:100%;left:42%;width:16%;height:clamp(4px,.65cqw,7px);z-index:1;
+  border-radius:0 0 clamp(4px,1cqw,10px) clamp(4px,1cqw,10px);background:#51647e;
+}
+.pf-root .laptop .car,.device-layout .screen-placeholder{
+  display:block;aspect-ratio:16/9;border-radius:clamp(4px,.65cqw,8px);border:0;width:100%;
+}
+.pf-root .laptop .car{overflow:visible;background:#101929}
+.pf-root .laptop .screen-clip{overflow:hidden;width:100%;height:100%;border-radius:inherit}
+.pf-root .laptop :is(.ctrack,.slide,.slide img,.ph){height:100%;max-height:none;min-height:0}
+.pf-root .laptop .slide img{object-fit:contain;background:#101929}
+.pf-root .laptop .cbtn{
+  top:50%;width:clamp(24px,2.8cqw,34px);height:auto;aspect-ratio:1;
+  font-size:clamp(9px,1.1cqw,13px);background:#07111fcc;color:white;border-color:#ffffff66
+}
+.pf-root .laptop .cbtn:after{content:"";position:absolute;inset:-5px}
+.pf-root .laptop .cprev{left:1%}
+.pf-root .laptop .cnext{right:1%}
+.pf-root .laptop .cdots{position:absolute;top:100%;width:100%;height:clamp(12px,2.1cqw,22px);align-items:center;padding:0;gap:.55cqw;background:none}
+.pf-root .laptop .cdots span{width:clamp(4px,.56cqw,7px);height:clamp(4px,.56cqw,7px)}
+.pf-root .laptop .cdots span.on{width:clamp(10px,1.45cqw,18px)}
+
+/* summary + link pills */
+.pf-root .project-showcase .project-summary{
+  margin:clamp(22px,2.8cqw,36px) auto 0;max-width:74ch;
+  font-size:clamp(.92rem,1.28cqw,1.03rem);line-height:1.72;color:var(--mut);text-wrap:pretty;
+}
+.pf-root .project-summary b{color:var(--txt);font-weight:700}
+/* both actions share one identical style and sit in a single row on every screen */
+.pf-root .project-showcase .project-links{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;max-width:440px;margin:clamp(20px,2.5cqw,28px) auto 0;
+}
+.pf-root .project-showcase .project-links .project-btn{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-width:0;min-height:42px;padding:10px 14px;
+  border-radius:12px;border:1px solid transparent;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 86%,#0a2a5a),color-mix(in srgb,var(--acc-d) 82%,#0a2a5a));
+  color:#fff;font:700 .82rem/1.2 var(--fb);letter-spacing:.005em;
+  white-space:nowrap;box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 22%,transparent);
+  transition:transform .2s,filter .2s,box-shadow .2s;
+}
+.pf-root .project-showcase .project-links .project-btn::after{
+  content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:44%;z-index:-1;
+  background:linear-gradient(100deg,transparent,#ffffff3d,transparent);
+  transform:skewX(-18deg);pointer-events:none;
+  transition:left .55s ease;
+}
+.pf-root .project-showcase .project-links .project-btn:hover::after{left:125%}
+.pf-root .project-showcase .project-links .project-btn i{
+  display:inline-block;flex:none;width:1.05em;text-align:center;
+  color:#fff;font-size:.78rem;line-height:1;
+}
+.pf-root .project-showcase .project-links .project-btn:hover{
+  filter:brightness(1.07);transform:translateY(-2px);color:#fff;
+  box-shadow:0 12px 26px color-mix(in srgb,var(--acc) 30%,transparent);
+}
+.pf-root .project-showcase .project-links .project-btn:active{transform:translateY(0)}
+.pf-root .project-showcase .project-links .project-btn:only-child{
+  grid-column:1 / -1;justify-self:center;max-width:220px;
+}
+
+/* narrow containers */
+@container (max-width:600px){
+  .pf-root .laptop .ph{padding:8px;font-size:11px;gap:6px}
+  .pf-root .laptop .ph i{font-size:20px}
+}
+@container (max-width:480px){
+  .project-showcase .project-title-row{gap:10px}
+  .project-showcase .project-medallion{width:46px;font-size:.98rem}
+  .project-showcase .project-eyebrow{padding:3px 8px;font-size:.57rem;letter-spacing:.11em}
+  .pf-root .project-showcase h3{font-size:clamp(1.05rem,5.2cqw,1.38rem);line-height:1.22}
+  /* both buttons always stay on a single row, even on small phones */
+  .pf-root .project-showcase .project-links{gap:8px;max-width:100%;margin-inline:auto}
+  .pf-root .project-showcase .project-links .project-btn{
+    padding:10px 7px;gap:6px;font-size:.77rem;border-radius:11px;min-height:42px;
+  }
+  .pf-root .project-showcase .project-links .project-btn i{font-size:.72rem}
+  .pf-root .project-showcase .project-summary{text-align:center}
+  .pf-root .laptop .cdots{display:none}
+}
+@container (max-width:360px){
+  .project-showcase .project-medallion{width:42px;font-size:.9rem}
+  .pf-root .project-showcase .project-links{gap:6px}
+  .pf-root .project-showcase .project-links .project-btn{
+    padding:9px 5px;gap:5px;font-size:.71rem;border-radius:10px;
+  }
+  .pf-root .project-showcase .project-links .project-btn i{font-size:.66rem}
+}

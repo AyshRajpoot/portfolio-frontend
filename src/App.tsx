@@ -15,6 +15,7 @@ export default function App() {
       <TopLoader />
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/project/:slug" element={<HomePage />} />
         <Route path="/cv" element={<CvPage />} />
         <Route
           path="/admin/*"
