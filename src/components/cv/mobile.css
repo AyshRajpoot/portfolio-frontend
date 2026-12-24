@@ -67,3 +67,8 @@
   .cv-sheet h2 { font-size: 11px; letter-spacing: .06em; }
   .cv-sheet section article { padding-left: 8px; }
 }
+
+@media screen and (max-width: 639px) {
+  .cv-sheet .cv-job-heading { flex-direction: column; align-items: flex-start; }
+  .cv-sheet .cv-period { font-size: 12px; line-height: 1.5; text-wrap: balance; }
+}
