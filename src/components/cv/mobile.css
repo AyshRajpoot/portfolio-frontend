@@ -1,0 +1,69 @@
+@media screen and (max-width: 639px) {
+  .cv-root {
+    --cv-inset: clamp(16px, 5vw, 26px);
+    padding: 12px 0 0;
+  }
+  .cv-root .cv-toolbar { padding-inline: var(--cv-inset); margin-bottom: 12px; }
+  .cv-root .cv-sheet { overflow-wrap: anywhere; }
+  .cv-sheet .cv-header { padding: 20px var(--cv-inset) 16px; }
+  .cv-header > .flex { gap: 16px; }
+  .cv-header img { width: 72px; height: 72px; border-width: 2px; }
+  .cv-header h1 { font-size: clamp(23px, 7vw, 30px); line-height: 1.15; }
+  .cv-header h1 + p { margin-top: 4px; font-size: 13px; }
+  .cv-header > .grid { margin-top: 14px; padding-top: 12px; gap: 5px; font-size: 12px; }
+  .cv-sheet > .grid { grid-template-columns: minmax(0, 1fr); }
+  .cv-sheet main, .cv-sheet aside {
+    padding: 24px var(--cv-inset) 0;
+    background: white;
+    min-width: 0;
+  }
+  .cv-sheet aside { padding-bottom: 28px; }
+  .cv-sheet section { margin: 0 0 24px; }
+  .cv-sheet section:last-child { margin-bottom: 0; }
+  .cv-sheet h2 {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: .12em;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .cv-sheet h2 svg { flex: none; }
+  .cv-sheet h3 { font-size: 14px; line-height: 1.45; }
+  .cv-sheet section p, .cv-sheet section li { font-size: 13px; line-height: 1.6; }
+  .cv-sheet section article { padding-left: 12px; border-left: 2px solid #d9e6ef; }
+  .cv-sheet article.grid, .cv-sheet article > .grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .cv-sheet article .whitespace-nowrap {
+    text-align: left;
+    white-space: normal;
+    font-size: 12px;
+    color: #52677a;
+  }
+  .cv-sheet .cv-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cv-sheet .cv-skills p {
+    margin: 0;
+    border: 0;
+    padding: 4px 9px;
+    background: #edf4f9;
+    border-radius: 5px;
+    color: #234963;
+    font-size: 12px;
+  }
+}
+
+@media screen and (max-width: 319px) {
+  .cv-root { --cv-inset: 13px; }
+  .cv-toolbar :is(a,button) { font-size: 12px; white-space: nowrap; }
+  .cv-toolbar button { padding-inline: 10px; }
+  .cv-header > .flex { gap: 10px; }
+  .cv-header img { width: 56px; height: 56px; }
+  .cv-header h1 { font-size: 20px; letter-spacing: .02em; }
+  .cv-header h1 + p { font-size: 12px; line-height: 1.35; }
+  .cv-header > .grid { font-size: 11px; }
+  .cv-sheet h2 { font-size: 11px; letter-spacing: .06em; }
+  .cv-sheet section article { padding-left: 8px; }
+}
