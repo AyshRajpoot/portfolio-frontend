@@ -1399,7 +1399,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  .pf-root .hbtns{margin-top:18px}
  .pf-root .hphoto{align-self:center;width:100%}
  .pf-root .himg{margin:0;max-width:100%}
- .pf-root .hcap{display:none}
+ .pf-root .hcap{display:block;margin-top:9px;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+ .pf-root .hcap::before{display:none}
  .pf-root .fchips{display:none}
  .pf-root .hstats{margin-top:12px}
  .pf-root .feat{margin-bottom:56px}
@@ -1685,6 +1686,10 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hstats span{font-size:.54rem}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
+@media(max-width:700px){
+  .pf-root .hcap b{font-size:clamp(.75rem,3.2vw,.9rem)}
+  .pf-root .hcap span{margin-top:4px;font-size:clamp(.6875rem,2.8vw,.76rem);line-height:1.35}
+}
 @media(min-width:701px) and (max-width:1180px){
   .pf-root .hero{min-height:auto;padding-block:calc(var(--nav-height,64px) + 54px) 54px}
   .pf-root .hgrid{
@@ -1705,7 +1710,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 @media(max-width:339px){
   .pf-root{--mobile-inset:16px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "intro" "desc" "btns" "stats";text-align:center}
-  .pf-root .hphoto{width:100px;justify-self:center;margin-bottom:16px}
+  .pf-root .hphoto{width:100%;justify-self:center;margin-bottom:16px}
+  .pf-root .hphoto .hframe{width:100px;margin-inline:auto}
   .pf-root .hframe img{aspect-ratio:4/5}
   .pf-root .htag{margin-bottom:10px}
   .pf-root .hero h1{font-size:clamp(1.4rem,9vw,1.7rem)}
