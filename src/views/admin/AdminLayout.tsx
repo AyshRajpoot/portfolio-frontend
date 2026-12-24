@@ -2,7 +2,7 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminProvider, useAdmin } from "@/components/admin/context";
-import { AdminPageSkeleton } from "@/components/ui/skeletons";
+import { AdminBootSkeleton } from "@/components/ui/skeletons";
 import { useSite } from "@/context/SiteContext";
 import { getAdminTokens, applyTokensToDom, persistTokens, getShellTokens } from "@/lib/adminTheme";
 import {
@@ -201,7 +201,7 @@ export default function AdminLayout() {
 
   // Do not render the login fields while the existing session is being checked.
   // This prevents a visible login-form flash on every refresh.
-  if (authed === null) return <AdminAuthLoading />;
+  if (authed === null) return <AdminBootSkeleton />;
 
   if (!authed) return <>
     <div className="fixed right-4 top-4 z-50"><AdminModeButton mode={mode}/></div>
@@ -217,16 +217,6 @@ export default function AdminLayout() {
 
 // ─── LOGIN ───
 
-function AdminAuthLoading() {
-  return (
-    <div className="admin-root admin-login-shell flex min-h-screen items-center justify-center p-4" aria-label="Checking admin session">
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        Checking session...
-      </div>
-    </div>
-  );
-}
 
 function LoginForm({ onOk }: { onOk: () => void }) {
   const { toast } = useToast();

@@ -1,3 +1,4 @@
+import { AdminBootSkeleton } from "@/components/ui/skeletons";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState } from "react";
 import HomePage from "./views/HomePage";
@@ -20,7 +21,7 @@ export default function App() {
         <Route
           path="/admin/*"
           element={
-            <Suspense fallback={<AdminBoot />}>
+            <Suspense fallback={<AdminBootSkeleton />}>
               <AdminSection />
             </Suspense>
           }
@@ -31,9 +32,6 @@ export default function App() {
   );
 }
 
-function AdminBoot() {
-  return <div className="admin-login-shell min-h-screen" aria-label="Loading admin login" />;
-}
 
 function TopLoader() {
   const location = useLocation();

@@ -159,7 +159,23 @@ export function PortfolioSkeleton() {
         </div>
       </div>
       <main className="mx-auto w-[88%] max-w-[1250px]">
-        {projectsOnly ? <div className="py-14"><ProjectSkeleton /></div> : skillsOnly ? <div className="py-14"><SkillSkeleton /></div> : <>
+        {window.location.pathname.startsWith("/project/") ? (
+          <section className="mx-auto max-w-4xl space-y-8 py-10">
+            <Skeleton className="h-5 w-36" />
+            <div className="grid justify-items-center gap-4">
+              <Skeleton className="h-8 w-28 rounded-full" />
+              <Skeleton className="h-12 w-3/4" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="space-y-6 rounded-2xl border border-white/10 p-5 md:p-9">
+              {[0, 1, 2].map(i => <div key={i} className="space-y-3">
+                <Skeleton className="h-8 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-4/5" />
+              </div>)}
+            </div>
+          </section>
+        ) : projectsOnly ? <div className="py-14"><ProjectSkeleton /></div> : skillsOnly ? <div className="py-14"><SkillSkeleton /></div> : <>
         <section className="grid min-h-[78vh] items-center gap-10 pb-16 pt-14 md:grid-cols-[1.15fr_.85fr] md:pb-20 md:pt-24">
           <div className="space-y-4">
             <Skeleton className="h-7 w-44 rounded-full" />
@@ -181,7 +197,7 @@ export function PortfolioSkeleton() {
             <Skeleton className="aspect-[3/4] w-full rounded-xl" />
             <div className="hidden space-y-1.5 md:block">
               <Skeleton className="h-4 w-36 rounded-md" />
-              <Skeleton className="h-3 w-28 rounded-md" />
+              <Skeleton className="h-3 w-28 max-w-full rounded-md" />
             </div>
             <div className="hidden flex-wrap justify-center gap-2 md:flex">
               <Skeleton className="h-7 w-24 rounded-xl" /><Skeleton className="h-7 w-28 rounded-xl" /><Skeleton className="h-7 w-20 rounded-xl" />
@@ -207,12 +223,12 @@ export function PortfolioSkeleton() {
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className="h-8 w-56 max-w-[80%] rounded-lg" />
           </div>
-          <div className="mb-8 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          <div className="mb-8 grid grid-cols-2 gap-3.5 min-[769px]:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="grid min-h-[150px] place-items-center gap-3 rounded-xl border border-white/10 p-4">
+              <div key={i} className="grid min-w-0 min-h-[138px] md:min-h-[156px] place-items-center gap-3 rounded-xl border border-white/10 p-4">
                 <Skeleton className="h-11 w-11 rounded-xl" />
                 <Skeleton className="h-4 w-20 rounded-md" />
-                <Skeleton className="h-3 w-28 rounded-md" />
+                <Skeleton className="h-3 w-28 max-w-full rounded-md" />
               </div>
             ))}
           </div>
@@ -245,4 +261,26 @@ export function CvSkeleton() {
       <div className="grid sm:grid-cols-[1fr_190px]"><div className="space-y-7 p-6 sm:p-10">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="space-y-3"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-11/12" /><Skeleton className="h-3 w-4/5" /></div>)}</div><aside className="space-y-6 bg-slate-50 p-6"><Skeleton className="h-4 w-28" />{Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-3 w-full" />)}</aside></div>
     </div>
   );
+}
+
+export function AnalyticsSkeleton({ detail = false }: { detail?: boolean }) {
+  return <div role="status" aria-label="Loading visit data" className="space-y-5">
+    <Skeleton className="h-9 w-48 max-w-full" />
+    <Skeleton className="h-28 w-full rounded-xl" />
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {Array.from({ length: detail ? 6 : 4 }, (_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
+    </div>
+    {Array.from({ length: detail ? 2 : 5 }, (_, i) => <Skeleton key={i} className="h-40 w-full rounded-xl xl:h-20" />)}
+  </div>;
+}
+
+export function AdminBootSkeleton() {
+  const path = window.location.pathname;
+  if (/^\/admin(?:\/login)?\/?$/.test(path)) return <AdminLoginSkeleton />;
+  return <div className="admin-root min-h-screen bg-background p-4 md:p-8">
+    <Skeleton className="mb-8 h-14 w-full rounded-xl" />
+    {path.startsWith("/admin/analytics")
+      ? <AnalyticsSkeleton detail={/^\/admin\/analytics\/[^/]+/.test(path)} />
+      : <AdminPageSkeleton />}
+  </div>;
 }

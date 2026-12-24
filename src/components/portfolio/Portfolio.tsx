@@ -1,3 +1,4 @@
+import { isWhatsApp, whatsappMessage } from "@/lib/contact";
 import "./projects.css";
 import "./projectDetail.css";
 import { Link, useLocation } from "react-router-dom";
@@ -296,7 +297,7 @@ function Lightbox({
 // ─── contact form (DB save + email notification) ───
 
 function whatsappLink(phone = "", savedHref: string | null = null) {
-  const message = "Hello Ayesha, I would like to connect with you. Please let me know a convenient time to talk.";
+  const message = whatsappMessage;
   if (savedHref) {
     const url = new URL(savedHref);
     url.searchParams.set("text", message);
@@ -506,6 +507,12 @@ const FALLBACK_THEME: ThemeConfig = {
   cursor: false, animations: true,
 };
 
+// A document owns one visit across SPA route changes and React effect replays.
+let visitId = "";
+let hiddenSince = 0;
+const activeTimeByPath = new Map<string, number>();
+const randomId = (): string => globalThis.crypto?.randomUUID?.() ?? Date.now() + "-" + Math.random().toString(36).slice(2);
+
 export default function Portfolio({ payload }: { payload: SitePayload }) {
   const { config, projects, skills, updatedAt } = payload;
   const savedTheme = config.theme ?? {};
@@ -534,7 +541,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   t.fontHeading = (savedTheme.fontHeading || "").trim() || "Outfit";
   t.fontBody = (savedTheme.fontBody || "").trim() || "Plus Jakarta Sans";
   // The floating WhatsApp action follows the WhatsApp/phone entry saved in Contact.
-  const whatsappItem = config.contact.items.find((it) => /whatsapp|wa\.me/i.test(`${it.label || ""} ${it.href || ""}`));
+  const whatsappItem = config.contact.items.find(isWhatsApp);
   const contactPhone = config.contact.items.find((it) => /phone|whatsapp|mobile/i.test(it.label || ""))?.value || "03024875760";
   const savedWhatsAppHref = whatsappItem?.href && /^https:\/\/(?:wa\.me|api\.whatsapp\.com)\//i.test(whatsappItem.href.trim()) ? whatsappItem.href.trim() : null;
   const whatsapp = whatsappLink(contactPhone, savedWhatsAppHref);
@@ -546,7 +553,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const [heroErr, setHeroErr] = useState(false);
   const [typed, setTyped] = useState("");
   const progRef = useRef<HTMLDivElement>(null);
-  const [analyticsPath, setAnalyticsPath] = useState(() => window.location.pathname);
+  const analyticsPath = location.pathname;
   const viewedSections = useRef<Set<string>>(new Set());
 
   // @cv button ab single-page CV route pe le jata hai
@@ -575,52 +582,63 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
 
   // Lightweight first-party analytics. No third-party script or fingerprinting:
   // the backend receives a random visitor/session id and request metadata.
-  useEffect(() => {
-    const onNavigation = () => setAnalyticsPath(window.location.pathname);
-    window.addEventListener("popstate", onNavigation);
-    return () => window.removeEventListener("popstate", onNavigation);
-  }, []);
+
 
   useEffect(() => {
     const storageKey = "pf-analytics-visitor";
-    const sessionKey = "pf-analytics-session";
-    const getId = (key: string, storage: Storage) => {
-      try {
-        const existing = storage.getItem(key);
-        if (existing) return existing;
-        const created = crypto.randomUUID();
-        storage.setItem(key, created);
-        return created;
-      } catch {
-        return crypto.randomUUID();
-      }
-    };
-    const visitorId = getId(storageKey, window.localStorage);
-    const sessionId = getId(sessionKey, window.sessionStorage);
-    const started = Date.now();
-    const send = (durationSeconds = Math.round((Date.now() - started) / 1000), keepalive = false) => {
+    let visitorId = randomId();
+    try {
+      visitorId = localStorage.getItem(storageKey) || visitorId;
+      localStorage.setItem(storageKey, visitorId);
+    } catch { /* Storage disabled. Keep tracking this visit only. */ }
+    visitId ||= randomId();
+    let started = Date.now();
+    let elapsed = activeTimeByPath.get(analyticsPath) || 0;
+    let active = !document.hidden;
+    const send = (durationSeconds = Math.round((elapsed + (active ? Date.now() - started : 0)) / 1000), keepalive = false) => {
       const body = JSON.stringify({
-        visitorId, sessionId, path: analyticsPath, title: document.title,
+        visitorId, sessionId: visitId, path: analyticsPath, title: document.title,
         referrer: document.referrer, durationSeconds,
         sections: Array.from(viewedSections.current),
       });
-      if (keepalive && navigator.sendBeacon) {
-        navigator.sendBeacon("/api/analytics/track", new Blob([body], { type: "application/json" }));
-      } else {
-        void fetch("/api/analytics/track", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body,
-          keepalive,
-        }).catch(() => {});
-      }
+      // The app's fetch wrapper routes /api to the deployed backend even on unload.
+      void fetch("/api/analytics/track", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive,
+      }).catch(() => {});
     };
-    send(0);
-    const heartbeat = window.setInterval(() => send(), 15000);
-    const onUnload = () => send(Math.round((Date.now() - started) / 1000), true);
-    window.addEventListener("pagehide", onUnload);
+    const pause = () => {
+      if (!active) return;
+      hiddenSince = Date.now();
+      elapsed += hiddenSince - started;
+      active = false;
+      send(undefined, true);
+    };
+    const resume = (restored = false) => {
+      if (restored || (hiddenSince && Date.now() - hiddenSince >= 30 * 60_000)) {
+        visitId = randomId();
+        activeTimeByPath.clear();
+        elapsed = 0;
+        viewedSections.current.clear();
+      }
+      hiddenSince = 0;
+      started = Date.now();
+      active = !document.hidden;
+      if (active) send();
+    };
+    const visibility = () => document.hidden ? pause() : resume();
+    const onShow = (event: PageTransitionEvent) => { if (event.persisted) resume(true); };
+    if (active) resume();
+    const heartbeat = window.setInterval(() => { if (active) send(); }, 15000);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", onShow);
     return () => {
       window.clearInterval(heartbeat);
-      window.removeEventListener("pagehide", onUnload);
-      send(Math.round((Date.now() - started) / 1000), true);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", onShow);
+      activeTimeByPath.set(analyticsPath, elapsed + (active ? Date.now() - started : 0));
+      if (active) send(undefined, true);
     };
   }, [analyticsPath]);
 
@@ -1059,7 +1077,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
             <h2>{config.contact.title} <b>{config.contact.titleHighlight}</b></h2>
           </div>
           <div className="cgrid">
-            {config.contact.items.filter((it) => it !== whatsappItem).map((it, i) =>
+            {config.contact.items.filter((it) => !isWhatsApp(it)).map((it, i) =>
               it.href ? (
                 <a key={i} href={it.href} target={it.href.startsWith("http") ? "_blank" : undefined} rel="noopener" className="cc rv">
                   <div className="ic"><i className={it.icon}></i></div>

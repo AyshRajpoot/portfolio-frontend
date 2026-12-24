@@ -1,3 +1,4 @@
+import { isWhatsApp, whatsappMessage } from "@/lib/contact";
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -390,9 +391,11 @@ export function AboutTab({ config, reload }: TabProps) {
 
 export function ContactTab({ config, reload }: TabProps) {
   const [c, setC] = useState(config.contact);
+  const cards = c.items.filter(item => !isWhatsApp(item));
+  const whatsapp = c.items.find(isWhatsApp);
   const { save, saving } = useSave(reload, () =>
     firstError(
-      c.items.length === 0 ? "Add at least one contact card" : null,
+      cards.length === 0 ? "Add at least one contact card" : null,
       c.items.some((i) => !i.label.trim() || !i.value.trim()) ? "Every contact card needs a label and value" : null,
       required(c.ctaTitle, "CTA title"),
     )
@@ -402,7 +405,7 @@ export function ContactTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="Contact Section"
-      description="Contact cards and CTA box"
+      description="Contact cards, floating WhatsApp button and CTA box"
       onSave={() => save({ contact: c })}
       saving={saving}
     >
@@ -420,10 +423,20 @@ export function ContactTab({ config, reload }: TabProps) {
         </div>
       </div>
 
-      <Field label="Contact Cards" required hint="At least one contact card is required">
+      <div className="min-w-0 space-y-3 rounded-xl border p-4">
+        <Field label="Floating WhatsApp button" hint="Leave blank to use the phone card. This button is separate from the contact grid.">
+          <Input type="url" placeholder="https://wa.me/923001234567" value={whatsapp?.href || ""}
+            onChange={e => {
+              const href = e.target.value;
+              set({ items: href ? [...cards, { icon: "fa-brands fa-whatsapp", label: "WhatsApp", value: whatsapp?.value || "Chat", href }] : cards });
+            }} />
+        </Field>
+        <p className="text-sm text-muted-foreground">{whatsappMessage}</p>
+      </div>
+      <Field label="Contact Cards" required hint="Four per row on desktop, two on mobile">
         <ListEditor
-          items={c.items}
-          onChange={(items) => set({ items })}
+          items={cards}
+          onChange={(items) => set({ items: whatsapp ? [...items, whatsapp] : items })}
           create={() => ({ icon: "fa-solid fa-envelope", label: "Label", value: "Value", href: "" })}
           addLabel="Add Contact Card"
           render={(item, update) => (
