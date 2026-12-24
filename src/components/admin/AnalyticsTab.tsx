@@ -25,7 +25,7 @@ const duration = (seconds: number) => {
 const date = (value: string) => value
   ? new Date(value).toLocaleString("en-GB", {
     day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true,
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   })
   : "—";
 
@@ -54,7 +54,7 @@ function VisitBadge({ visit }: { visit: Pick<Visit, "returning"> }) {
 }
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const day = (value: string) => value ? dayFormat.format(new Date(value)) : "—";
 const clock = (value: string) => value ? timeFormat.format(new Date(value)) : "—";
 
@@ -75,11 +75,12 @@ const fields = {
   "ISP": (v: Visit) => v.isp,
 };
 type Field = keyof typeof fields;
+const activity: Field[] = ["Pages", "Duration", "Start date", "Start time", "Last active date", "Last active time"];
 const views = {
-  Activity: ["Start date", "Start time", "Last active date", "Last active time", "Duration", "Pages"],
+  Activity: activity,
   Device: ["Device", "Browser", "OS", "Viewed"],
   Network: ["City", "Country", "Organization", "ISP"],
-  All: Object.keys(fields) as Field[],
+  All: ["Device", "Browser", "OS", "Viewed", "City", "Country", "Organization", "ISP", ...activity],
 } satisfies Record<string, Field[]>;
 type View = keyof typeof views;
 const PAGE_SIZE = 10;
@@ -203,7 +204,7 @@ export function AnalyticsTab() {
         <div key={view} className="overflow-x-auto" role="region" aria-label="Recent visits" tabIndex={0}>
           <table className="visits-table w-full text-left text-sm tabular-nums" aria-label="Recent visits">
             <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
-              <tr>{["#", "IP address", "Visitor", ...columns, "Actions"].map(name => (
+              <tr>{["#", "IP address", ...columns, "Visitor", "Actions"].map(name => (
                 <th key={name} scope="col">{name}</th>
               ))}</tr>
             </thead>
@@ -212,15 +213,15 @@ export function AnalyticsTab() {
                 onClick={() => navigate(`/admin/analytics/${visit.id}`)}>
                 <td data-label="#" className="text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
                 <td data-label="IP address" className="font-semibold">{visit.ip || "—"}</td>
+                {columns.map(name => {
+                  const value = fields[name](visit);
+                  return <td key={name} data-label={name}>{value === 0 ? 0 : value || "—"}</td>;
+                })}
                 <td data-label="Visitor">
                   <span className={visit.returning ? "rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary" : "text-xs text-muted-foreground"}>
                     {visit.returning ? "Returning" : visit.returning === false ? "New" : "—"}
                   </span>
                 </td>
-                {columns.map(name => {
-                  const value = fields[name](visit);
-                  return <td key={name} data-label={name}>{value === 0 ? 0 : value || "—"}</td>;
-                })}
                 <td data-label="Actions" onClick={e => e.stopPropagation()}>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="View visit" title="View visit"
