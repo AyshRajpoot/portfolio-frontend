@@ -189,7 +189,7 @@ export function PortfolioSkeleton() {
               <Skeleton className="h-3 w-2/3 rounded-md" />
             </div>
           </div>
-          <Skeleton className="w-full self-stretch rounded-xl max-[340px]:order-first max-[340px]:mx-auto max-[340px]:h-[125px] max-[340px]:w-[100px]" />
+          <Skeleton className="w-full self-stretch rounded-xl min-[340px]:mt-4 max-[340px]:order-first max-[340px]:mx-auto max-[340px]:h-[125px] max-[340px]:w-[100px]" />
           <div className="col-span-full grid grid-cols-2 gap-2 max-[340px]:grid-cols-1">
             <Skeleton className="h-11 rounded-xl" /><Skeleton className="h-11 rounded-xl" />
           </div>

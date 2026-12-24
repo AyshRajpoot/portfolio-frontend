@@ -1698,7 +1698,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
 @media(min-width:340px) and (max-width:700px){
-  .pf-root .hphoto{position:relative;align-self:stretch}
+  .pf-root .hphoto{position:relative;align-self:stretch;margin-top:16px}
   .pf-root .hphoto .himg{position:absolute;inset:0;max-width:none}
   .pf-root .hphoto .hframe,.pf-root .hphoto .hframe img,.pf-root .hphoto .hfb{height:100%;aspect-ratio:auto}
   .pf-root .hphoto .hframe{position:relative}
