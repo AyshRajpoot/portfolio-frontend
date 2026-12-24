@@ -1675,6 +1675,10 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .mode-switch svg{width:16px;height:16px}
 }
 @media(max-width:380px){
+  .pf-root .hframe img{aspect-ratio:3/5;object-fit:cover}
+  .pf-root .cc[href^='mailto:']{padding-inline:4px;container-type:inline-size}
+  .pf-root .cc[href^='mailto:'] p{white-space:nowrap;font-size:min(7.25cqw,11px);letter-spacing:-.015em}
+  .pf-root .cc[href^='mailto:'] wbr{display:none}
   .pf-root .hero h1{font-size:1.68rem}
   .pf-root .typed{font-size:.9rem}
   .pf-root .hstats b{font-size:.92rem}
