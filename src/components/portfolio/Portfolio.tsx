@@ -95,6 +95,24 @@ function fontUrl(fonts: string[]): string {
 
 // ─── rotating chip ───
 
+function ProfileChips({ chips, animate }: { chips: ChipWithAlts[]; animate: boolean }) {
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 700px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const update = () => setCompact(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  if (!chips.length) return null;
+  const [first, ...rest] = chips;
+  const visible = compact && animate
+    ? [{ ...first, alts: [...rest, ...chips.flatMap(chip => chip.alts || [])] }]
+    : chips;
+  return <div className="fchips">
+    {visible.map((chip, i) => <RotatingChip key={i} chip={chip} animate={animate} />)}
+  </div>;
+}
+
 function RotatingChip({ chip, animate }: { chip: ChipWithAlts; animate: boolean }) {
   const cycle = useMemo(
     () => [{ icon: chip.icon, label: chip.label }, ...(chip.alts || [])],
@@ -966,11 +984,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                 </div>
               </div>
             </div>
-            <div className="fchips">
-              {config.hero.chips.map((c, i) => (
-                <RotatingChip key={i} chip={c} animate={t.animations} />
-              ))}
-            </div>
+            <ProfileChips chips={config.hero.chips} animate={t.animations} />
           </div>
           <p className="hdesc">{renderBold(config.hero.description)}</p>
           <div className="hbtns">
@@ -1401,7 +1415,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  .pf-root .himg{margin:0;max-width:100%}
  .pf-root .hcap{display:block;margin-top:9px;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
  .pf-root .hcap::before{display:none}
- .pf-root .fchips{display:none}
  .pf-root .hstats{margin-top:12px}
  .pf-root .feat{margin-bottom:56px}
  .pf-root .shead{margin-bottom:38px}
@@ -1500,7 +1513,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  .pf-root .hero p{margin-bottom:14px;font-size:.85rem}
  .pf-root .hstats{margin-top:18px}
  .pf-root .himg{max-width:180px}
- .pf-root .fchips{display:none}
  .pf-root section{padding:44px 0}
 }
 @media(prefers-reduced-motion:reduce){
@@ -1687,6 +1699,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
 @media(max-width:700px){
+  .pf-root .fchips{margin-top:6px;min-height:36px;align-items:center;gap:4px}
+  .pf-root .fchip{white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:11px;line-height:1.2;padding:4px 6px;gap:4px}
   .pf-root .hcap b{font-size:clamp(.75rem,3.2vw,.9rem)}
   .pf-root .hcap span{margin-top:4px;font-size:clamp(.6875rem,2.8vw,.76rem);line-height:1.35}
 }
