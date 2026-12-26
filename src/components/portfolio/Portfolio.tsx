@@ -1,5 +1,5 @@
 import { portfolioFonts, projectText, renderBold } from "@/lib/portfolioDisplay";
-import { isWhatsApp, whatsappMessage } from "@/lib/contact";
+import { isWhatsApp, isWhatsAppLink, whatsappLink } from "@/lib/contact";
 import "./projects.css";
 import "./projectDetail.css";
 import { Link, useLocation } from "react-router-dom";
@@ -320,18 +320,6 @@ function Lightbox({
 
 // ─── contact form (DB save + email notification) ───
 
-function whatsappLink(phone = "", savedHref: string | null = null) {
-  const message = whatsappMessage;
-  if (savedHref) {
-    const url = new URL(savedHref);
-    url.searchParams.set("text", message);
-    return url.href;
-  }
-  // Local Pakistani mobile numbers need the country code for click-to-chat.
-  const number = phone.trim().replace(/[()\s.-]/g, "").replace(/^(?:\+|00)/, "").replace(/^0(?=3\d{9}$)/, "92");
-  if (!/^[1-9]\d{7,14}$/.test(number)) return null;
-  return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
-}
 
 function ContactForm() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
@@ -564,11 +552,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const luminance = .2126*r + .7152*g + .0722*b;
   const adjust = mode.light ? luminance > .15 : luminance < .30;
   Object.assign(t, portfolioFonts(savedTheme));
-  // The floating WhatsApp action follows the WhatsApp/phone entry saved in Contact.
-  const whatsappItem = config.contact.items.find(isWhatsApp);
-  const contactPhone = config.contact.items.find((it) => /phone|whatsapp|mobile/i.test(it.label || ""))?.value || "03024875760";
-  const savedWhatsAppHref = whatsappItem?.href && /^https:\/\/(?:wa\.me|api\.whatsapp\.com)\//i.test(whatsappItem.href.trim()) ? whatsappItem.href.trim() : null;
-  const whatsapp = whatsappLink(contactPhone, savedWhatsAppHref);
+  const whatsapp = whatsappLink(config.contact.whatsappNumber);
   const sectionVisible = (key: string) => t.sectionVisibility?.[key] !== false;
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -585,10 +569,11 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   const viewedSections = useRef<Set<string>>(new Set());
 
   // @cv button ab single-page CV route pe le jata hai
-  const btnHref = (href: string) => (href === "@cv" ? "/cv?from=portfolio" : href);
+  const btnHref = (href: string) => (isWhatsAppLink(href) ? whatsapp : href === "@cv" ? "/cv?from=portfolio" : href);
   // Section anchors (#projects) → clean routes (/projects) so they also work from the project page.
   const routeHref = (href: string) => {
     const value = (href || "#home").trim();
+    if (isWhatsAppLink(value)) return whatsapp || "#";
     if (value === "@cv") return "/cv?from=portfolio";
     if (value === "#" || value === "" || value === "#home") return "/";
     if (value.startsWith("#")) return "/" + value.slice(1);
@@ -961,7 +946,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
               {mode.light ? <Moon size={17} strokeWidth={2.2}/> : <Sun size={17} strokeWidth={2.2}/>}
             </button>
           {config.navbar.showCta && (
-            <a href={config.navbar.ctaHref} className="nbtn">{config.navbar.ctaLabel}</a>
+            <a href={btnHref(config.navbar.ctaHref) || "#"} className="nbtn">{config.navbar.ctaLabel}</a>
           )}
           </div>
         </div>

@@ -87,6 +87,7 @@ export interface AboutConfig extends SectionHead {
 
 export interface ContactItem { icon: string; label: string; value: string; href: string }
 export interface ContactConfig extends SectionHead {
+  whatsappNumber?: string;
   items: ContactItem[];
   ctaTitle: string;
   ctaText: string;

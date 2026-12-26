@@ -1,5 +1,5 @@
 import { portfolioFonts, renderBold } from "@/lib/portfolioDisplay";
-import { isWhatsApp, whatsappMessage } from "@/lib/contact";
+import { defaultWhatsAppNumber, isWhatsApp, whatsappLink, whatsappMessage } from "@/lib/contact";
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -402,9 +402,11 @@ export function AboutTab({ config, reload }: TabProps) {
 export function ContactTab({ config, reload }: TabProps) {
   const [c, setC] = useState(config.contact);
   const cards = c.items.filter(item => !isWhatsApp(item));
-  const whatsapp = c.items.find(isWhatsApp);
+  const number = c.whatsappNumber ?? defaultWhatsAppNumber;
+  const chat = whatsappLink(number);
   const { save, saving } = useSave(reload, () =>
     firstError(
+      !chat ? "Enter a valid WhatsApp number" : null,
       cards.length === 0 ? "Add at least one contact card" : null,
       c.items.some((i) => !i.label.trim() || !i.value.trim()) ? "Every contact card needs a label and value" : null,
       required(c.ctaTitle, "CTA title"),
@@ -416,7 +418,7 @@ export function ContactTab({ config, reload }: TabProps) {
     <TabShell
       title="Contact Section"
       description="Contact cards, floating WhatsApp button and CTA box"
-      onSave={() => save({ contact: c })}
+      onSave={() => save({ contact: { ...c, items: cards, whatsappNumber: number.trim() } })}
       saving={saving}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -434,19 +436,20 @@ export function ContactTab({ config, reload }: TabProps) {
       </div>
 
       <div className="min-w-0 space-y-3 rounded-xl border p-4">
-        <Field label="Floating WhatsApp button" hint="Leave blank to use the phone card. This button is separate from the contact grid.">
-          <Input type="url" placeholder="https://wa.me/923001234567" value={whatsapp?.href || ""}
-            onChange={e => {
-              const href = e.target.value;
-              set({ items: href ? [...cards, { icon: "fa-brands fa-whatsapp", label: "WhatsApp", value: whatsapp?.value || "Chat", href }] : cards });
-            }} />
+        <h3 className="flex items-center gap-2 font-semibold"><i className="fa-brands fa-whatsapp" aria-hidden="true" /> WhatsApp</h3>
+        <Field label="WhatsApp number" required hint="Use a Pakistani mobile number or include the country code. The phone card stays separate.">
+          <Input type="tel" inputMode="tel" required aria-label="WhatsApp number" aria-invalid={!chat}
+            value={number} placeholder="03324681079" onChange={e => set({ whatsappNumber: e.target.value })} />
         </Field>
+        {chat ? <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+          Test WhatsApp link <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+        </a> : <p role="alert" className="text-sm text-destructive">Enter a valid number, for example 03324681079 or +923324681079.</p>}
         <p className="text-sm text-muted-foreground">{whatsappMessage}</p>
       </div>
       <Field label="Contact Cards" required hint="Four per row on desktop, two on mobile">
         <ListEditor
           items={cards}
-          onChange={(items) => set({ items: whatsapp ? [...items, whatsapp] : items })}
+          onChange={(items) => set({ items })}
           create={() => ({ icon: "fa-solid fa-envelope", label: "Label", value: "Value", href: "" })}
           addLabel="Add Contact Card"
           render={(item, update) => (
