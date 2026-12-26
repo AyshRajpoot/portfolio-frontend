@@ -1,3 +1,4 @@
+import { portfolioFonts, renderBold } from "@/lib/portfolioDisplay";
 import { isWhatsApp, whatsappMessage } from "@/lib/contact";
 
 import { useState } from "react";
@@ -62,7 +63,7 @@ function useSave(reload: () => Promise<void>, validate?: () => string | null) {
 // ═══ THEME & FONTS ═══
 
 export function ThemeTab({ config, reload }: TabProps) {
-  const [t, setT] = useState(config.theme);
+  const [t, setT] = useState(() => ({ ...config.theme, ...portfolioFonts(config.theme) }));
   const { save, saving } = useSave(reload);
   const set = (patch: Partial<typeof t>) => setT((v) => ({ ...v, ...patch }));
 
@@ -352,18 +353,18 @@ export function AboutTab({ config, reload }: TabProps) {
   return (
     <TabShell
       title="About Section"
-      description="About card ka content"
+      description="Introduce your role and describe your work on specific projects."
       onSave={() => save({ about: a })}
       saving={saving}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Section Label (upar chhota text)">
+        <Field label="Section label">
           <Input value={a.label} onChange={(e) => set({ label: e.target.value })} />
         </Field>
         <Field label="Section Icon">
           <IconInput value={a.headingIcon} onChange={(v) => set({ headingIcon: v })} />
         </Field>
-        <Field label="Title (pehla hissa)">
+        <Field label="Title">
           <Input value={a.title} onChange={(e) => set({ title: e.target.value })} />
         </Field>
         <Field label="Title Highlight (accent color)">
@@ -383,6 +384,15 @@ export function AboutTab({ config, reload }: TabProps) {
           textarea
         />
       </Field>
+      <section aria-label="About preview" className="min-w-0 space-y-3 rounded-xl border bg-muted/30 p-4 [overflow-wrap:anywhere] sm:p-6">
+        <p className="text-xs font-medium text-muted-foreground">Live preview</p>
+        <div className="text-center">
+          <p className="text-xs uppercase tracking-widest text-primary">{a.label}</p>
+          <h2 className="text-xl font-bold">{a.title} <span className="text-primary">{a.titleHighlight}</span></h2>
+        </div>
+        <h3 className="font-semibold"><i aria-hidden="true" className={a.headingIcon || "fa-solid fa-user-gear"} /> {a.heading}</h3>
+        {a.paragraphs.map((text, index) => <p key={index} className="text-sm leading-6">{renderBold(text)}</p>)}
+      </section>
     </TabShell>
   );
 }

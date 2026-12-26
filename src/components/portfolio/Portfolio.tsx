@@ -1,3 +1,4 @@
+import { portfolioFonts, projectText, renderBold } from "@/lib/portfolioDisplay";
 import { isWhatsApp, whatsappMessage } from "@/lib/contact";
 import "./projects.css";
 import "./projectDetail.css";
@@ -12,12 +13,6 @@ import type { SitePayload, SlideImage, LinkItem, ChipWithAlts, ThemeConfig, Proj
 
 // ─── helpers ───
 
-function renderBold(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((p, i) =>
-    p.startsWith("**") && p.endsWith("**") ? <b key={i}>{p.slice(2, -2)}</b> : p
-  );
-}
 
 const PROJECT_DESCRIPTIONS: Record<string, string> = {
   "Petronas — Malaysia Bid Round (MBR 2026)": "**PETRONAS MBR 2026** is a bidding platform with interactive maps, exploration opportunities and rich media content. It connects live APIs with a clear, responsive interface so users can explore opportunities and project information quickly.",
@@ -32,9 +27,6 @@ const PROJECT_DESCRIPTIONS: Record<string, string> = {
   "Gesture Control": "A real-time computer-vision application that tracks hand gestures and uses them to control system volume. It combines camera input with responsive interaction to create a hands-free desktop experience.",
 };
 
-function projectText(text = "") {
-  return String(text ?? "").replace(/\b(?:zeolit|zoelit)\b/gi, "ZOELIT");
-}
 
 function projectDescription(title: string, current: string): string {
   return projectText(current).trim() || PROJECT_DESCRIPTIONS[title] || (/^Luna Mobile Application$/i.test(title) ? PROJECT_DESCRIPTIONS["Luna — Mobile Application"] : "");
@@ -571,9 +563,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   });
   const luminance = .2126*r + .7152*g + .0722*b;
   const adjust = mode.light ? luminance > .15 : luminance < .30;
-  const legacyFonts = savedTheme.fontHeading === "Outfit" && savedTheme.fontBody === "Plus Jakarta Sans";
-  t.fontHeading = legacyFonts ? "Manrope" : (savedTheme.fontHeading || "").trim() || "Manrope";
-  t.fontBody = legacyFonts ? "Inter" : (savedTheme.fontBody || "").trim() || "Inter";
+  Object.assign(t, portfolioFonts(savedTheme));
   // The floating WhatsApp action follows the WhatsApp/phone entry saved in Contact.
   const whatsappItem = config.contact.items.find(isWhatsApp);
   const contactPhone = config.contact.items.find((it) => /phone|whatsapp|mobile/i.test(it.label || ""))?.value || "03024875760";

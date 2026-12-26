@@ -1,3 +1,4 @@
+import { projectText } from "@/lib/portfolioDisplay";
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +65,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
   };
   const openEdit = (p: ProjectData) => {
     const { id: _id, order: _order, visible: _visible, ...rest } = p;
-    setForm({ ...EMPTY, ...rest });
+    setForm({ ...EMPTY, ...rest, description: projectText(rest.description) });
     setEditing(p);
   };
 
@@ -263,7 +264,8 @@ export function ProjectsTab({ config, projects, reload }: Props) {
       </div>
 
       <div className="space-y-2">
-        {visibleProjects.map((p, i) => {
+        {visibleProjects.map((project, i) => {
+          const p = { ...project, title: projectText(project.title).replace(/\bMoble\b/i, "Mobile") };
           const preview = (p.images || []).find((img) => img && img.url && IMAGE_URL_RE.test(img.url.trim()));
           const tags = (p.tags || []).filter((t) => t && t.label && t.label.trim());
           const links = (p.links || []).filter((l) => l && l.href && l.label);
@@ -272,7 +274,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                   {preview ? (
-                    <img src={preview.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <img src={preview.url} alt="" className="h-full w-full object-contain" loading="lazy" />
                   ) : (
                     <span className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
                       <i className={p.badgeIcon || p.icon || "fa-solid fa-star"}></i>
@@ -281,7 +283,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                 </span>
                 <div className="min-w-0 flex-1 basis-44">
                   <div className="flex flex-wrap items-center gap-x-2">
-                    <p className="truncate text-sm font-medium">{p.title}</p>
+                    <p className="break-words text-sm font-medium uppercase">{p.title}</p>
                     {feedback?.id === p.id && (
                       <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-primary">
                         {feedback.saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
@@ -353,7 +355,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Title" required>
+              <Field label="Title" hint="Portfolio headings appear in uppercase." required>
                 <Input required value={form.title} onChange={(e) => setF({ title: e.target.value })} placeholder="Project — Title" />
               </Field>
               <Field label="Divider Label (line above the project)" hint="Leave empty to hide the divider">
@@ -369,14 +371,14 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Badge Icon (round circle above title)" hint="Shown inside the circular medallion on the project card">
+              <Field label="Project detail icon" hint="Shown beside the title on the project detail page.">
                 <IconInput value={form.badgeIcon} onChange={(v) => setF({ badgeIcon: v })} />
               </Field>
               <Field label="Fallback Icon" hint="Shown when a project has no screenshots">
                 <IconInput value={form.icon} onChange={(v) => setF({ icon: v })} />
               </Field>
             </div>
-            <Field label="Description" required hint="Full description is shown under the project. Use **text** for bold.">
+            <Field label="Description" required hint="The card previews the opening sentences. The detail page shows the full text. Use **text** for bold.">
               <Textarea required value={form.description} onChange={(e) => setF({ description: e.target.value })} className="min-h-28" />
             </Field>
 
@@ -417,7 +419,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               />
             </Field>
 
-            <Field label="Project Screenshots" hint="Add multiple images, upload them directly to Cloudinary, then use the arrows to set their carousel order. Empty rows are not allowed.">
+            <Field label="Project Screenshots" hint="Use the arrows to set the order. Screens rotate every 3 seconds. Visitors can click any screenshot to enlarge it.">
               <label className="mb-3 block">
                 <input type="file" accept="image/*" multiple hidden onChange={(e) => { uploadProjectImages(e.target.files); e.target.value = ""; }} />
                 <span className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-sm font-medium text-muted-foreground transition hover:border-primary hover:bg-accent">
