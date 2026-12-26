@@ -233,7 +233,6 @@ function Carousel({
             }
           }}
           onError={() => setBroken(prev => new Set(prev).add(current.url))} />
-        <i className="fa-solid fa-expand" aria-hidden="true" />
       </button>
       </div>
       {count > 1 && <div className="gallery-tools">
