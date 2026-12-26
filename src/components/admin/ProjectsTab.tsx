@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import type { ProjectData, SiteData } from "@/lib/types";
-import { Pencil, Plus, Trash2, ArrowUp, ArrowDown, Upload, ExternalLink } from "lucide-react";
+import { Pencil, Plus, Trash2, ArrowUp, ArrowDown, Upload, ExternalLink, Loader2, Check } from "lucide-react";
 import { Field, IconInput, ImageUrlField, ListEditor } from "./parts";
 import { SectionVisibilityToggle } from "./SectionVisibilityToggle";
 
@@ -135,22 +135,59 @@ export function ProjectsTab({ config, projects, reload }: Props) {
     }
   };
 
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [feedback, setFeedback] = useState<{ id: string; saving: boolean } | null>(null);
+  const pending = useRef<string[] | null>(null);
+  const saving = useRef(false);
+  const confirmed = useRef<string[]>([]);
+  const byId = new Map(projects.map(project => [project.id, project]));
+  const visibleProjects = order && order.length === projects.length && order.every(id => byId.has(id))
+    ? order.map(id => byId.get(id)!)
+    : projects;
+
   const move = async (p: ProjectData, dir: -1 | 1) => {
-    const idx = projects.findIndex((x) => x.id === p.id);
-    const swapIdx = idx + dir;
-    if (swapIdx < 0 || swapIdx >= projects.length) return;
-    const ids = projects.map((x) => x.id);
-    [ids[idx], ids[swapIdx]] = [ids[swapIdx], ids[idx]];
+    const ids = visibleProjects.map(project => project.id);
+    const i = ids.indexOf(p.id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    if (!saving.current) confirmed.current = [...ids];
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setOrder(ids);
+    setFeedback({ id: p.id, saving: true });
+    pending.current = ids;
+    if (saving.current) return;
+
+    // Serialize saves so a slow response cannot overwrite a newer position.
+    saving.current = true;
     try {
-      await fetch("/api/admin/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "projects", ids }),
-      });
-      await reload();
+      while (pending.current) {
+        const next = pending.current;
+        pending.current = null;
+        const response = await fetch("/api/admin/reorder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "projects", ids: next }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) throw new Error("Reorder failed");
+        confirmed.current = next;
+      }
+      const completed = confirmed.current;
+      setFeedback(current => current && { ...current, saving: false });
+      window.setTimeout(() => {
+        if (confirmed.current === completed && !saving.current) setFeedback(null);
+      }, 1800);
     } catch {
-      toast({ title: "Reorder failed", variant: "destructive" });
+      pending.current = null;
+      setOrder(confirmed.current);
+      setFeedback(null);
+      toast({ title: "Could not save project order", variant: "destructive" });
+    } finally {
+      saving.current = false;
     }
+    const saved = confirmed.current;
+    await reload();
+    if (!saving.current && confirmed.current === saved) setOrder(null);
   };
 
   const toggleProject = async (project: ProjectData, visible: boolean) => {
@@ -226,12 +263,12 @@ export function ProjectsTab({ config, projects, reload }: Props) {
       </div>
 
       <div className="space-y-2">
-        {projects.map((p, i) => {
+        {visibleProjects.map((p, i) => {
           const preview = (p.images || []).find((img) => img && img.url && IMAGE_URL_RE.test(img.url.trim()));
           const tags = (p.tags || []).filter((t) => t && t.label && t.label.trim());
           const links = (p.links || []).filter((l) => l && l.href && l.label);
           return (
-            <div key={p.id} className="rounded-xl border bg-card p-3">
+            <div key={p.id} className={"rounded-xl border bg-card p-3 transition-colors " + (feedback?.id === p.id ? "border-primary ring-1 ring-primary/40" : "")}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                   {preview ? (
@@ -243,7 +280,15 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                   )}
                 </span>
                 <div className="min-w-0 flex-1 basis-44">
-                  <p className="truncate text-sm font-medium">{p.title}</p>
+                  <div className="flex flex-wrap items-center gap-x-2">
+                    <p className="truncate text-sm font-medium">{p.title}</p>
+                    {feedback?.id === p.id && (
+                      <span role="status" className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                        {feedback.saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                        #{i + 1} · {feedback.saving ? "Saving…" : "Saved"}
+                      </span>
+                    )}
+                  </div>
                   <p className="truncate text-xs text-muted-foreground">{p.badge || p.subtitle || p.divider}</p>
                   <p className="text-[11px] text-muted-foreground">{p.images.length} images · {tags.length} tags · {links.length} link{links.length === 1 ? "" : "s"}</p>
                 </div>
@@ -253,10 +298,10 @@ export function ProjectsTab({ config, projects, reload }: Props) {
                     <Switch checked={visibilityOverrides[p.id] ?? p.visible !== false} onCheckedChange={(checked) => toggleProject(p, checked)} aria-label={`Show ${p.title}`} />
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
+                    <Button size="icon" variant="ghost" className="h-8 w-8 active:scale-90 active:bg-primary/20" onClick={() => move(p, -1)} disabled={i === 0} aria-label="Move up">
                       <ArrowUp className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(p, 1)} disabled={i === projects.length - 1} aria-label="Move down">
+                    <Button size="icon" variant="ghost" className="h-8 w-8 active:scale-90 active:bg-primary/20" onClick={() => move(p, 1)} disabled={i === projects.length - 1} aria-label="Move down">
                       <ArrowDown className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(p)} aria-label="Edit">

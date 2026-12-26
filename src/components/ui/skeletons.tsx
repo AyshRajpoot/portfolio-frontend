@@ -113,29 +113,24 @@ function ProjectSkeleton({ withHeading = true }: { withHeading?: boolean }) {
           <Skeleton className="h-4 w-72 max-w-[90%]" />
         </div>
       )}
-      {[0, 1].map((card) => (
-        <div key={card} className="project-showcase">
-          <div className="project-head">
-            <Skeleton className="h-5 w-24 rounded-lg" />
-            <div className="project-title-row">
-              <Skeleton className="h-[clamp(48px,4.8cqw,60px)] w-[clamp(48px,4.8cqw,60px)] rounded-full" />
-              <Skeleton className="h-7 w-48 max-w-[62vw] rounded-lg" />
+      <div className="work-grid">
+        {[0, 1].map(card => (
+          <div key={card} className="work-entry">
+            <div className="work-title space-y-3"><Skeleton className="h-3 w-28" /><Skeleton className="h-9 w-3/4" /></div>
+            <div className="work-gallery">
+              <Skeleton className="aspect-[2/1] w-full rounded-lg" />
+              <div className="sk-gallery-controls"><Skeleton /><Skeleton /><Skeleton /></div>
+            </div>
+            <div className="work-info">
+              <div className="grid gap-3">
+                <Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-11/12" />
+                <Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" />
+              </div>
+              <div className="work-actions"><Skeleton className="h-11" /><Skeleton className="h-11" /></div>
             </div>
           </div>
-          <div className="device-layout">
-            <div className="laptop"><Skeleton className="screen-placeholder" /></div>
-          </div>
-          <div className="mx-auto mt-8 grid max-w-[64ch] gap-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
-          <div className="project-links">
-            <Skeleton className="h-11 w-40 rounded-full" />
-            <Skeleton className="h-11 w-44 rounded-full" />
-          </div>
-          {card === 0 && <div className="mt-12 border-t border-white/10 md:mt-16" />}
-        </div>
-      ))}
+        ))}
+      </div>
     </section>
   );
 }

@@ -33,14 +33,17 @@ const PROJECT_DESCRIPTIONS: Record<string, string> = {
 };
 
 function projectDescription(title: string, current: string): string {
-  return current.trim() || PROJECT_DESCRIPTIONS[title] || "";
+  return current.trim() || PROJECT_DESCRIPTIONS[title] || (/^Luna Mobile Application$/i.test(title) ? PROJECT_DESCRIPTIONS["Luna — Mobile Application"] : "");
 }
 
-/** Main-page preview: first sentence (trimmed) so every card stays concise. */
-function conciseDescription(text: string, maxLen = 190): string {
+/** Include a second sentence when it fits the project preview. */
+function conciseDescription(text: string, maxLen = 330): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return "";
-  const first = clean.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? clean;
+  const sentences = clean.split(/(?<=[.!?])\s+/);
+  const preview = sentences.slice(0, 2).join(" ");
+  if (preview.length <= maxLen) return preview;
+  const first = sentences[0];
   if (first.length <= maxLen) return first;
   const cut = first.slice(0, maxLen - 1);
   const space = cut.lastIndexOf(" ");
@@ -135,100 +138,117 @@ function RotatingChip({ chip, animate }: { chip: ChipWithAlts; animate: boolean 
 // ─── carousel ───
 
 function Carousel({
-  images, icon, alt, onOpen, animate,
+  images, icon, alt, onOpen, lightboxOpen,
 }: {
-  images: SlideImage[]; icon: string; alt: string; onOpen: (i: number) => void; animate: boolean;
+  lightboxOpen: boolean;
+  images: SlideImage[]; icon: string; alt: string; onOpen: (i: number, slides: SlideImage[]) => void;
 }) {
   const [idx, setIdx] = useState(0);
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [portrait, setPortrait] = useState(0);
+  const [shown, setShown] = useState("");
+  const [backward, setBackward] = useState(false);
+  const selectSlide = (index: number, reverse: boolean) => {
+    setBackward(reverse);
+    setIdx(index);
+  };
   const touchX = useRef(0);
   const slides = useMemo(() => images.filter((img) => !broken.has(img.url)), [images, broken]);
   const count = slides.length;
   const safeIdx = count > 0 ? idx % count : 0;
+  const gallery = useRef<HTMLDivElement>(null);
+  const [reducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [visible, setVisible] = useState(false);
+  const nextUrl = count > 1 ? slides[(safeIdx + 1) % count].url : "";
+
+  useEffect(() => {
+    if (!gallery.current || count < 2) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.intersectionRatio >= .4);
+    }, { threshold: .4 });
+    observer.observe(gallery.current);
+    return () => observer.disconnect();
+  }, [count]);
+
+  useEffect(() => {
+    if (!visible || reducedMotion || lightboxOpen || !nextUrl) return;
+    const next = new Image();
+    next.src = nextUrl;
+    const advance = () => {
+      if (document.hidden || gallery.current?.matches(":active")) {
+        timer = window.setTimeout(advance, 3000);
+      } else if (!next.complete) {
+        next.onload = next.onerror = advance;
+      } else if (next.naturalWidth) {
+        selectSlide((safeIdx + 1) % count, false);
+      } else {
+        setBroken(prev => new Set(prev).add(nextUrl));
+      }
+    };
+    let timer = window.setTimeout(advance, 3000);
+    return () => {
+      window.clearTimeout(timer);
+      next.onload = next.onerror = null;
+    };
+  }, [visible, reducedMotion, lightboxOpen, nextUrl, safeIdx, count]);
 
   useEffect(() => {
     setIdx((i) => (count > 0 ? i % count : 0));
   }, [count]);
 
-  const stop = useCallback(() => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-  }, []);
-  const start = useCallback(() => {
-    if (!animate || count <= 1) return;
-    stop();
-    timer.current = setInterval(() => setIdx((i) => (i + 1) % count), 4500);
-  }, [animate, count, stop]);
+  if (!count) return (
+    <div className="work-empty"><i className={icon} /> Screenshots coming soon</div>
+  );
 
-  useEffect(() => {
-    start();
-    return stop;
-  }, [start, stop]);
-
-  if (count === 0) {
-    return (
-      <div className="car">
-        <div className="ctrack">
-          <div className="slide">
-            <div className="ph"><i className={icon}></i><span>Screenshots Coming Soon</span></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const go = (n: number) => setIdx((n + count) % count);
-
+  const current = slides[safeIdx];
+  const first = Math.max(0, Math.min(safeIdx - 1, count - 4));
+  const go = (step: number) => selectSlide((safeIdx + step + count) % count, step < 0);
   return (
-    <div
-      className="car"
-      onMouseEnter={stop}
-      onMouseLeave={start}
-      onTouchStart={(e) => { touchX.current = e.touches[0].clientX; stop(); }}
-      onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 40 && count > 1) go(idx + (dx < 0 ? 1 : -1));
-        start();
-      }}
-    >
-      <div className="screen-clip">
-      <div className="ctrack" style={{ transform: `translateX(-${safeIdx * 100}%)` }}>
-        {slides.map((img, i) => (
-          <div className="slide" key={img.url}>
-            <img
-              src={img.url}
-              alt={img.caption || alt}
-              loading="lazy"
-              onClick={() => onOpen(i)}
-              onError={() => setBroken((prev) => {
-                if (prev.has(img.url)) return prev;
-                const next = new Set(prev);
-                next.add(img.url);
-                return next;
-              })}
-              tabIndex={safeIdx === i ? 0 : -1}
-              onKeyDown={e => { if (e.key === "Enter") onOpen(i); }}
-            />
-          </div>
-        ))}
+    <div ref={gallery} role="group" aria-label={alt + " screenshots"} className={portrait > 0 ? "app-gallery" : "web-gallery"}>
+      <div className="work-display" style={{ "--screen-ratio": portrait } as React.CSSProperties}>
+        {portrait > 0 && count > 2 && [-1, 1].map(step => {
+          const neighbor = slides[(safeIdx + step + count) % count];
+          return (
+            <button key={step} type="button" className={step < 0 ? "app-adjacent before" : "app-adjacent after"}
+              aria-label={step < 0 ? "Show previous screen" : "Show next screen"} onClick={() => go(step)}>
+              <img src={neighbor.url} alt="" loading="lazy" />
+            </button>
+          );
+        })}
+      <button type="button" className="work-stage" data-reverse={backward} aria-label={"Expand " + alt}
+        onClick={() => onOpen(safeIdx, slides)}
+        onTouchStart={event => { touchX.current = event.touches[0].clientX; }}
+        onTouchEnd={event => {
+          const dx = event.changedTouches[0].clientX - touchX.current;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+        }}>
+        {shown && shown !== current.url && <img src={shown} alt="" className="slide-out" />}
+        <img key={current.url} src={current.url} alt={current.caption || alt} loading="lazy"
+          onLoad={({currentTarget: image}) => {
+            setPortrait(image.naturalHeight > image.naturalWidth ? image.naturalWidth / image.naturalHeight : 0);
+            if (!shown || reducedMotion) setShown(current.url);
+            else if (shown !== current.url) image.classList.add("slide-in");
+          }}
+          onAnimationEnd={() => setShown(current.url)}
+          onError={() => setBroken(prev => new Set(prev).add(current.url))} />
+        <i className="fa-solid fa-expand" aria-hidden="true" />
+      </button>
       </div>
-      </div>
-      {count > 1 && (
-        <>
-          <button className="cbtn cprev" aria-label="Previous slide" onClick={() => { go(safeIdx - 1); start(); }}>
-            <i className="fa-solid fa-chevron-left"></i>
-          </button>
-          <button className="cbtn cnext" aria-label="Next slide" onClick={() => { go(safeIdx + 1); start(); }}>
-            <i className="fa-solid fa-chevron-right"></i>
-          </button>
-          <div className="cdots">
-            {slides.map((img, n) => (
-              <span key={img.url} className={n === safeIdx ? "on" : ""} onClick={() => { go(n); start(); }} />
-            ))}
-          </div>
-        </>
-      )}
+      {count > 1 && <div className="gallery-tools">
+        <button aria-label="Previous slide" type="button" onClick={() => go(-1)}><i className="fa-solid fa-chevron-left" /></button>
+        {portrait > 0 ? (
+          <div className="app-progress" aria-hidden="true"><span style={{width: ((safeIdx + 1) / count * 100) + "%"}} /></div>
+        ) : <div className="work-previews">
+          {slides.slice(first, first + 4).map((image, offset) => (
+            <button key={image.url} type="button" aria-label={"Show screenshot " + (first + offset + 1)}
+              aria-pressed={first + offset === safeIdx} onClick={() => selectSlide(first + offset, first + offset < safeIdx)}>
+              <img loading="lazy" fetchPriority="low" src={image.url} alt="" />
+            </button>
+          ))}
+        </div>}
+        <span className="gallery-count">{safeIdx + 1} / {count}</span>
+        <button aria-label="Next slide" type="button" onClick={() => go(1)}><i className="fa-solid fa-chevron-right" /></button>
+      </div>}
     </div>
   );
 }
@@ -407,7 +427,8 @@ function projectSlug(project: Pick<ProjectData, "id" | "title">): string {
 
 function ProjectDetail({ project, animate }: { project: ProjectData; animate: boolean }) {
   const p = project;
-  const summary = projectDescription(p.title, p.description) || p.subtitle;
+  const title = p.title.replace(/\bMoble\b/i, "Mobile");
+  const summary = projectDescription(title, p.description) || p.subtitle;
   const links = usableLinks(p.links);
   const tags = (Array.isArray(p.tags) ? p.tags : []).filter((tag) => tag && tag.label && tag.label.trim());
   const medallionIcon = p.badgeIcon || p.icon || "fa-solid fa-cube";
@@ -425,7 +446,7 @@ function ProjectDetail({ project, animate }: { project: ProjectData; animate: bo
           {eyebrow && <span className="pd-eyebrow">{eyebrow}</span>}
           <div className="pd-title-row">
             <span className="pd-medallion" aria-hidden="true"><i className={medallionIcon}></i></span>
-            <h1>{p.title}</h1>
+            <h1>{title}</h1>
           </div>
           {p.subtitle && <p className="pd-subtitle">{p.subtitle}</p>}
         </header>
@@ -514,7 +535,7 @@ const FALLBACK_THEME: ThemeConfig = {
   acc: "#4d9fff", accD: "#3682e8",
   bg: "#07111f", bg2: "#0d1b2d", card: "#11243a", card2: "#172f49",
   txt: "#eef4fb", mut: "#9fb2c8",
-  fontHeading: "Outfit", fontBody: "Plus Jakarta Sans",
+  fontHeading: "Manrope", fontBody: "Inter",
   cursor: false, animations: true,
 };
 
@@ -549,8 +570,9 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   });
   const luminance = .2126*r + .7152*g + .0722*b;
   const adjust = mode.light ? luminance > .15 : luminance < .30;
-  t.fontHeading = (savedTheme.fontHeading || "").trim() || "Outfit";
-  t.fontBody = (savedTheme.fontBody || "").trim() || "Plus Jakarta Sans";
+  const legacyFonts = savedTheme.fontHeading === "Outfit" && savedTheme.fontBody === "Plus Jakarta Sans";
+  t.fontHeading = legacyFonts ? "Manrope" : (savedTheme.fontHeading || "").trim() || "Manrope";
+  t.fontBody = legacyFonts ? "Inter" : (savedTheme.fontBody || "").trim() || "Inter";
   // The floating WhatsApp action follows the WhatsApp/phone entry saved in Contact.
   const whatsappItem = config.contact.items.find(isWhatsApp);
   const contactPhone = config.contact.items.find((it) => /phone|whatsapp|mobile/i.test(it.label || ""))?.value || "03024875760";
@@ -1013,45 +1035,39 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
             {config.projectsHead.description && <p>{config.projectsHead.description}</p>}
           </div>
 
-          {projects.filter(p => p.visible !== false).map(p => {
-            const summary = projectDescription(p.title, p.description) || p.subtitle;
-            const shortSummary = conciseDescription(summary);
-            const imgs = usableImages(p.images);
-            const links = usableLinks(p.links);
-            const medallionIcon = p.badgeIcon || p.icon || "fa-solid fa-cube";
-            const eyebrow = (p.badge || p.divider || "").trim();
-            return (
-              <article key={p.id} className="project-showcase rv">
-                <header className="project-head">
-                  {eyebrow && <span className="project-eyebrow">{eyebrow}</span>}
-                  <div className="project-title-row">
-                    <span className="project-medallion" aria-hidden="true"><i className={medallionIcon}></i></span>
-                    <h3>{p.title}</h3>
+          <div className="work-grid">
+            {projects.filter(p => p.visible !== false).map(p => {
+              const title = p.title.replace(/\bMoble\b/i, "Mobile");
+              const summary = projectDescription(title, p.description) || p.subtitle;
+              const links = usableLinks(p.links);
+              const [name, ...parts] = title.split(/\s+[–—]\s+/);
+              const category = parts.join(" — ") || p.badge || p.divider;
+              return (
+                <article key={p.id} className="work-entry rv">
+                  <header className="work-title">
+                    {category && <span>{category}</span>}
+                    <h3>{name}</h3>
+                  </header>
+                  <div className="work-gallery">
+                    <Carousel lightboxOpen={!!lb} images={usableImages(p.images)} icon={p.icon || "fa-solid fa-image"} alt={title}
+                      onOpen={(idx, images) => setLb({ images, idx })} />
                   </div>
-                  {p.subtitle && <p className="project-subtitle">{p.subtitle}</p>}
-                </header>
-                <div className="device-layout">
-                  <div className="laptop">
-                    <Carousel images={imgs} icon={p.icon || "fa-solid fa-image"} alt={p.title}
-                      onOpen={idx => setLb({ images: imgs, idx })} animate={t.animations} />
+                  <div className="work-info">
+                  {p.subtitle && p.subtitle !== summary && p.subtitle !== p.badge && p.subtitle !== category && <p className="work-subtitle">{p.subtitle}</p>}
+                  {summary && <p className="work-summary">{renderBold(conciseDescription(summary))}</p>}
+                  <div className="work-actions">
+                    <Link to={`/project/${encodeURIComponent(projectSlug(p))}`}>View technologies <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>
+                    {links.slice(0, 1).map(link => (
+                      <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                      </a>
+                    ))}
                   </div>
-                </div>
-                {shortSummary && <p className="project-summary">{renderBold(shortSummary)}</p>}
-                <div className="project-links">
-                  {links.slice(0, 1).map((link) => (
-                    <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="btn project-btn">
-                      <i className={link.icon || "fa-solid fa-arrow-up-right-from-square"} aria-hidden="true"></i>
-                      <span>{link.label}</span>
-                    </a>
-                  ))}
-                  <Link to={`/project/${encodeURIComponent(projectSlug(p))}`} className="btn project-btn">
-                    <i className="fa-solid fa-layer-group" aria-hidden="true"></i>
-                    <span>View Technologies</span>
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>}
 
@@ -1675,7 +1691,6 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .shead span{font-size:.66rem;letter-spacing:.14em}
   .pf-root .shead p{font-size:.88rem}
   .pf-root section{padding-block:52px}
-  .pf-root .project-showcase+.project-showcase{margin-top:48px;padding-top:48px}
   .pf-root .acard{padding:24px 18px}
   .pf-root .acard p{line-height:1.72}
   .pf-root .cc{min-height:138px;padding:18px 10px;border-radius:14px}

@@ -1,9 +1,9 @@
 .visits-table :is(th,td) {
-  padding: 14px 12px;
+  padding: 10px 14px;
   vertical-align: middle;
   white-space: nowrap;
 }
-.visits-table td:is([data-label="Organization"],[data-label="ISP"],[data-label="Viewed"],[data-label="IP address"]) {
+.visits-table td:is([data-label="Organization"],[data-label="ISP"],[data-label="IP address"]) {
   white-space: normal;
   overflow-wrap: anywhere;
   min-width: 140px;
@@ -11,8 +11,10 @@
 }
 .visits-table td[data-label="Duration"] { font-weight: 600; }
 .visits-table :is(th,td):last-child { text-align: center; }
-.visits-table td:last-child > div { justify-content: center; }
 
+.visits-table th { padding-block: 13px; font-weight: 600; }
+.visits-table .visit-page { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.visits-table td[data-label="Actions"] button { justify-self: end; }
 @media (max-width: 767px) {
   .visits-table, .visits-table tbody, .visits-table tr { display: block; }
   .visits-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -38,6 +40,5 @@
     font-weight: 500;
     color: var(--muted-foreground);
   }
-  .visits-table td:last-child > div { justify-content: flex-end; }
-  .visits-table td span { justify-self: end; }
+  .visits-table td > span { justify-self: end; }
 }

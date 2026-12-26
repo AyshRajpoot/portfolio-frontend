@@ -2,11 +2,14 @@ import "./visits.css";
 import { AnalyticsSkeleton } from "@/components/ui/skeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Close as PopoverClose } from "@radix-ui/react-popover";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/adminApi";
 
 interface Visit {
+  lastActivePage?: string;
   returning?: boolean; organization?: string; isp?: string;
   id: string; sessionId: string; ip: string; country: string; city: string;
   device: string; browser: string; os: string; referrer: string;
@@ -17,17 +20,15 @@ interface VisitDetail extends Omit<Visit, "pages" | "paths" | "durationSeconds">
   pageViews: { path: string; title: string; startedAt: string; lastSeenAt: string; durationSeconds: number }[];
 }
 
-const duration = (seconds: number) => {
-  const mins = Math.floor((seconds || 0) / 60);
-  const secs = Math.round((seconds || 0) % 60);
-  return mins ? `${mins}m ${secs}s` : `${secs}s`;
-};
-const date = (value: string) => value
-  ? new Date(value).toLocaleString("en-GB", {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-  })
-  : "—";
+function duration(seconds: number, long = false) {
+  const total = Math.max(0, Math.round(seconds || 0));
+  const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60];
+  return parts.map((value, i) => {
+    if (!value && (total || i !== 2)) return "";
+    const unit = ["hour", "minute", "second"][i];
+    return long ? value + " " + unit + (value === 1 ? "" : "s") : value + unit[0];
+  }).filter(Boolean).join(" ");
+}
 
 const regionNames = typeof Intl !== "undefined" && "DisplayNames" in Intl
   ? new Intl.DisplayNames(["en"], { type: "region" })
@@ -44,43 +45,43 @@ const PAGE_LABELS: Record<string, string> = {
 };
 const labelFor = (value: string) => PAGE_LABELS[value] || PAGE_LABELS[`/${value}`] || value;
 
-function visitLabels(visit: Visit): string[] {
-  return [...new Set([...(visit.paths || []), ...(visit.sections || [])].map(labelFor).filter(Boolean))];
+function lastPage(visit: Visit) {
+  const path = visit.lastActivePage || (visit.paths?.length === 1 ? visit.paths[0] : "");
+  if (!path) return "—";
+  const name = path.startsWith("/project/")
+    ? path.slice(9).replace(/-/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())
+    : labelFor(path);
+  return <span className="visit-page" title={path}>{name}</span>;
 }
 
-function VisitBadge({ visit }: { visit: Pick<Visit, "returning"> }) {
-  if (!visit.returning) return null;
-  return <span className="inline-block rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Returning visitor</span>;
-}
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 const day = (value: string) => value ? dayFormat.format(new Date(value)) : "—";
 const clock = (value: string) => value ? timeFormat.format(new Date(value)) : "—";
 
+const date = (value: string) => day(value) + " · " + clock(value);
+
 const fields = {
-  "Start date": (v: Visit) => day(v.firstSeenAt),
-  "Start time": (v: Visit) => clock(v.firstSeenAt),
-  "Last active date": (v: Visit) => day(v.lastSeenAt),
-  "Last active time": (v: Visit) => clock(v.lastSeenAt),
+  "Date": (v: Visit) => day(v.firstSeenAt),
+  "Time": (v: Visit) => clock(v.firstSeenAt),
   "Duration": (v: Visit) => duration(v.durationSeconds),
-  "Pages": (v: Visit) => v.pages,
+  "Last active page": lastPage,
   "Device": (v: Visit) => v.device,
   "Browser": (v: Visit) => v.browser,
   "OS": (v: Visit) => v.os,
-  "Viewed": (v: Visit) => visitLabels(v).join(", "),
   "City": (v: Visit) => v.city,
   "Country": (v: Visit) => countryName(v.country),
   "Organization": (v: Visit) => v.organization,
   "ISP": (v: Visit) => v.isp,
 };
 type Field = keyof typeof fields;
-const activity: Field[] = ["Pages", "Duration", "Start date", "Start time", "Last active date", "Last active time"];
+const activity: Field[] = ["Last active page", "Duration", "Date", "Time"];
 const views = {
   Activity: activity,
-  Device: ["Device", "Browser", "OS", "Viewed"],
+  Device: ["Device", "Browser", "OS", "Last active page"],
   Network: ["City", "Country", "Organization", "ISP"],
-  All: ["Device", "Browser", "OS", "Viewed", "City", "Country", "Organization", "ISP", ...activity],
+  All: ["Device", "Browser", "OS", "City", "Country", "Organization", "ISP", ...activity],
 } satisfies Record<string, Field[]>;
 type View = keyof typeof views;
 const PAGE_SIZE = 10;
@@ -168,7 +169,7 @@ export function AnalyticsTab() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1380px] space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
-        <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio insights</p><h2 className="text-2xl font-semibold tracking-tight">Visitor Analytics</h2><p className="mt-1 text-sm text-muted-foreground">See who visited, what they viewed, and how long they stayed.</p></div>
+        <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio insights</p><h2 className="text-2xl font-semibold tracking-tight">Visitor Analytics</h2></div>
         <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={() => setDeleteTarget("all")} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
       </div>
       <div className="flex flex-wrap items-end gap-3 [&_label]:max-w-full [&_select]:max-w-full rounded-xl border bg-card p-4">
@@ -182,15 +183,12 @@ export function AnalyticsTab() {
         <Stat icon={Eye} label="Total visits" value={stats.visits} />
         <Stat icon={Globe2} label="Countries" value={stats.countries} />
         <Stat icon={BarChart3} label="Pages viewed" value={stats.pages} />
-        <Stat icon={Clock3} label="Tracked time" value={duration(stats.time)} />
+        <Stat icon={Clock3} label="Tracked time" value={duration(stats.time, true)} />
       </div>
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
           <div>
             <h3 className="font-semibold">Recent visits</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {view === "Network" ? "The IP organization can be an ISP or VPN." : "Times shown in " + timeFormat.resolvedOptions().timeZone + " (24-hour clock)."}
-            </p>
           </div>
           <div role="group" aria-label="Visit columns" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
             {(Object.keys(views) as View[]).map(name => (
@@ -215,7 +213,7 @@ export function AnalyticsTab() {
                 <td data-label="IP address" className="font-semibold">{visit.ip || "—"}</td>
                 {columns.map(name => {
                   const value = fields[name](visit);
-                  return <td key={name} data-label={name}>{value === 0 ? 0 : value || "—"}</td>;
+                  return <td key={name} data-label={name}>{value || "—"}</td>;
                 })}
                 <td data-label="Visitor">
                   <span className={visit.returning ? "rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary" : "text-xs text-muted-foreground"}>
@@ -223,12 +221,25 @@ export function AnalyticsTab() {
                   </span>
                 </td>
                 <td data-label="Actions" onClick={e => e.stopPropagation()}>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="View visit" title="View visit"
-                      onClick={() => navigate(`/admin/analytics/${visit.id}`)}><Eye className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Delete visit" title="Delete visit"
-                      onClick={() => setDeleteTarget(visit)}><Trash2 className="h-4 w-4" /></Button>
-                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Visit actions">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-36 p-1" aria-label="Visit actions">
+                      <PopoverClose asChild>
+                        <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => navigate(`/admin/analytics/${visit.id}`)}>
+                          <Eye className="h-4 w-4" /> View
+                        </Button>
+                      </PopoverClose>
+                      <PopoverClose asChild>
+                        <Button variant="ghost" className="w-full justify-start gap-2 text-destructive hover:text-destructive" onClick={() => setDeleteTarget(visit)}>
+                          <Trash2 className="h-4 w-4" /> Delete
+                        </Button>
+                      </PopoverClose>
+                    </PopoverContent>
+                  </Popover>
                 </td>
               </tr>
             ))}</tbody>
@@ -306,7 +317,7 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
 }
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Eye; label: string; value: string | number }) {
-  return <div className="rounded-xl border bg-card p-5"><Icon className="mb-4 h-5 w-5 text-primary" /><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></div>;
+  return <div className="rounded-xl border bg-card p-5"><Icon className="mb-4 h-5 w-5 text-primary" /><p className="text-sm text-muted-foreground">{label}</p><p className={typeof value === "string" ? "mt-1 text-base font-semibold" : "mt-1 text-2xl font-semibold"}>{value}</p></div>;
 }
 
 export function AnalyticsDetailPage() {
@@ -325,20 +336,87 @@ export function AnalyticsDetailPage() {
     return () => { active = false; window.clearInterval(timer); };
   }, [id]);
   if (!visit) return <AnalyticsSkeleton detail />;
-  return <div className="mx-auto w-full max-w-[1100px] space-y-6 [overflow-wrap:anywhere]">
-    <Button variant="ghost" onClick={() => navigate("/admin/analytics")}><ArrowLeft className="mr-2 h-4 w-4" />Back to analytics</Button>
-    <div className="admin-page-heading"><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Visit detail</p><VisitBadge visit={visit} /><h2 className="text-2xl font-semibold">Visit from {visit.city}, {countryName(visit.country)}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Info label="Start date" value={day(visit.firstSeenAt)} /><Info label="Start time" value={clock(visit.firstSeenAt)} /><Info label="Last active date" value={day(visit.lastSeenAt)} /><Info label="Last active time" value={clock(visit.lastSeenAt)} /></div></div>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Info label="Network organization" value={visit.organization || "Unavailable"} />
-      <Info label="ISP" value={visit.isp || "Unavailable"} />
-      <Info label="IP address" value={visit.ip || "Unknown"} /><Info label="Device" value={`${visit.device} · ${visit.os}`} /><Info label="Browser" value={visit.browser} /><Info label="Referrer" value={visit.referrer || "Direct visit"} />
+  const pages = visit.pageViews;
+  const latest = pages.reduce((last, page) =>
+    !last || Date.parse(page.lastSeenAt) >= Date.parse(last.lastSeenAt) ? page : last,
+    undefined as VisitDetail["pageViews"][number] | undefined);
+  const total = pages.reduce((sum, page) => sum + page.durationSeconds, 0);
+  const sameNetwork = visit.organization?.trim().toLowerCase() === visit.isp?.trim().toLowerCase();
+  const sameDay = day(visit.firstSeenAt) === day(visit.lastSeenAt);
+  const location = [visit.city, countryName(visit.country)].filter(Boolean).join(", ");
+  return (
+    <div className="mx-auto w-full max-w-[860px] pb-8 text-sm [overflow-wrap:anywhere]">
+      <button type="button" onClick={() => navigate("/admin/analytics")}
+        className="mb-4 flex items-center gap-2 py-1 text-muted-foreground hover:text-foreground">
+        <ArrowLeft size={15} /> Back to analytics
+      </button>
+      <article className="rounded-xl border bg-card px-4 sm:px-7">
+        <header className="flex flex-wrap items-center justify-between gap-3 py-5">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">Visit details</h2>
+            <p className="mt-1 text-muted-foreground tabular-nums">
+              {date(visit.firstSeenAt)} – {sameDay ? clock(visit.lastSeenAt) : date(visit.lastSeenAt)}
+            </p>
+          </div>
+          <div className="text-muted-foreground">
+            Active time <strong className="ml-1 font-semibold text-foreground">{duration(total)}</strong>
+          </div>
+        </header>
+        <section className="border-t py-5">
+          <h3 className="mb-3 font-semibold">Pages visited</h3>
+          <table className="w-full text-left text-sm tabular-nums" aria-label="Pages visited">
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th className="pb-2 font-medium">Page</th>
+                <th className="w-1/4 pb-2 font-medium">Started</th>
+                <th className="w-1/5 pb-2 text-right font-medium">Duration</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y border-t">
+              {pages.map(page => (
+                <tr key={page.path}>
+                  <td className="py-3 pr-2">
+                    <span title={page.path}>{labelFor(page.path)}</span>
+                    {latest === page && pages.length > 1 && <span className="ml-2 text-xs font-medium text-primary">Last</span>}
+                  </td>
+                  <td className="pr-1 text-muted-foreground">
+                    {day(page.startedAt) !== day(visit.firstSeenAt) && <div className="text-xs">{day(page.startedAt)}</div>}
+                    <span className="whitespace-nowrap">{clock(page.startedAt)}</span>
+                  </td>
+                  <td className="text-right">{duration(page.durationSeconds)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!pages.length && <p className="py-3 text-muted-foreground">No pages recorded.</p>}
+          {!!visit.sections?.length && <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Sections reached · {visit.sections.map(labelFor).join(", ")}
+          </p>}
+        </section>
+        <section className="border-t py-5">
+          <h3 className="mb-3 font-semibold">Visitor details</h3>
+          <dl className="grid gap-y-3">
+            {visit.returning != null && <Info label="Visitor" value={visit.returning ? "Returning" : "New"} />}
+            <Info label="Location" value={location} />
+            <Info label="IP address" value={visit.ip} />
+            <Info label="Device" value={[visit.device, visit.os, visit.browser].filter(Boolean).join(" · ")} />
+            {visit.organization && <Info label="Network" value={visit.organization} />}
+            {visit.isp && !sameNetwork && <Info label="ISP" value={visit.isp} />}
+            <Info label="Referrer" value={visit.referrer || "Direct visit"} />
+          </dl>
+        </section>
+        {visit.userAgent && <details className="border-t py-4 text-xs text-muted-foreground">
+          <summary className="cursor-pointer hover:text-foreground">Technical details</summary>
+          <p className="mt-2 leading-5">{visit.userAgent}</p>
+        </details>}
+      </article>
     </div>
-    <div className="rounded-xl border bg-card p-5"><h3 className="mb-4 font-semibold">Pages visited</h3><div className="divide-y">{visit.pageViews.map((page, index) => <div key={`${page.path}-${index}`} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0"><div><p className="font-medium">{labelFor(page.path)}</p><p className="text-xs text-muted-foreground">{page.path} · {date(page.startedAt)}</p></div><span className="text-sm text-muted-foreground">{duration(page.durationSeconds)}</span></div>)}</div></div>
-    {(visit.sections?.length ?? 0) > 0 && <div className="rounded-xl border bg-card p-5"><h3 className="mb-3 font-semibold">Sections reached</h3><div className="flex flex-wrap gap-2">{visit.sections!.map((section) => <span key={section} className="rounded-full bg-muted px-3 py-1 text-xs">{labelFor(section)}</span>)}</div></div>}
-    <div className="rounded-xl border bg-card p-5"><h3 className="mb-3 font-semibold">Technical information</h3><p className="break-words text-sm text-muted-foreground">{visit.userAgent || "User-agent unavailable"}</p></div>
-  </div>;
+  );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border bg-card p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-2 break-words text-sm font-medium">{value}</p></div>;
+  return <div className="grid grid-cols-[min(34%,150px)_minmax(0,1fr)] gap-3">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd>{value || "Unknown"}</dd>
+  </div>;
 }
