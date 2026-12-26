@@ -107,7 +107,7 @@ function ProjectSkeleton({ withHeading = true }: { withHeading?: boolean }) {
   return (
     <section aria-label="Loading projects" className="sk-projects">
       {withHeading && (
-        <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center md:mb-14">
+        <div className="mx-auto mb-10 grid grid-cols-1 justify-items-center gap-3 text-center md:mb-14">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-8 w-56 max-w-[80%] rounded-lg" />
           <Skeleton className="h-4 w-72 max-w-[90%]" />
@@ -119,7 +119,11 @@ function ProjectSkeleton({ withHeading = true }: { withHeading?: boolean }) {
             <div className="work-title space-y-3"><Skeleton className="h-3 w-28" /><Skeleton className="h-9 w-3/4" /></div>
             <div className="work-gallery">
               <Skeleton className="aspect-[2/1] w-full rounded-lg" />
-              <div className="sk-gallery-controls"><Skeleton /><Skeleton /><Skeleton /></div>
+              <div className="sk-gallery-controls">
+                <Skeleton />
+                <div className="sk-thumbs">{[0,1,2,3].map(i => <Skeleton key={i} />)}</div>
+                <Skeleton style={{ height: 14 }} /><Skeleton />
+              </div>
             </div>
             <div className="work-info">
               <div className="grid gap-3">
@@ -223,7 +227,7 @@ export function PortfolioSkeleton() {
         <div className={divider + " py-14 md:py-20"}><ProjectSkeleton /></div>
         <div className={divider + " py-14 md:py-20"}><SkillSkeleton /></div>
         <div className={divider + " py-14 md:py-20"}>
-          <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center">
+          <div className="mx-auto mb-10 grid grid-cols-1 justify-items-center gap-3 text-center">
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className="h-8 w-64 max-w-[80%] rounded-lg" />
           </div>
@@ -235,15 +239,15 @@ export function PortfolioSkeleton() {
           </div>
         </div>
         <div className={divider + " py-14 md:py-20"}>
-          <div className="mx-auto mb-10 grid justify-items-center gap-3 text-center">
+          <div className="mx-auto mb-10 grid grid-cols-1 justify-items-center gap-3 text-center">
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className="h-8 w-56 max-w-[80%] rounded-lg" />
           </div>
           <div className="mb-8 grid grid-cols-2 gap-3.5 min-[769px]:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="grid min-w-0 min-h-[138px] md:min-h-[156px] place-items-center gap-3 rounded-xl border border-white/10 p-4">
+              <div key={i} className="grid grid-cols-1 min-w-0 min-h-[138px] md:min-h-[156px] place-items-center gap-3 rounded-xl border border-white/10 p-4">
                 <Skeleton className="h-11 w-11 rounded-xl" />
-                <Skeleton className="h-4 w-20 rounded-md" />
+                <Skeleton className="h-4 w-20 max-w-full rounded-md" />
                 <Skeleton className="h-3 w-28 max-w-full rounded-md" />
               </div>
             ))}

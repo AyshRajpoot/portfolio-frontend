@@ -36,26 +36,22 @@
   order:-1;background:var(--acc);color:var(--on-acc);
 }
 .work-actions a:hover {box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent)}
-@media(prefers-reduced-motion:no-preference){
-  .work-stage {--shift:8%}
-  .work-stage[data-reverse=true] {--shift:-8%}
-  .work-stage .slide-in {animation:work-slide-in .58s cubic-bezier(.22,.75,.25,1)}
-  .work-stage:has(.slide-in) .slide-out {animation:work-slide-out .58s ease forwards}
-  .work-stage .slide-out + img:not(.slide-in) {opacity:0}
-}
-@keyframes work-slide-in {from {opacity:0;transform:translateX(var(--shift)) scale(1.035)} to {opacity:1;transform:none}}
-@keyframes work-slide-out {to {opacity:0;transform:translateX(calc(-1 * var(--shift))) scale(.98)}}
+.work-stage .slide-out + img {opacity:0}
 .work-gallery {grid-area:media;align-self:center}
 .work-actions a {max-width:100%;overflow-wrap:anywhere}
 .work-actions a i {flex:none}
 .sk-projects .work-actions > span {flex:1 1 135px;max-width:100%}
-.sk-gallery-controls {display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:12px;align-items:center;margin-top:14px}
+.sk-gallery-controls {display:grid;grid-template-columns:32px minmax(0,1fr) 44px 32px;gap:12px;align-items:center;margin-top:14px}
 .sk-gallery-controls > span {height:34px}
-.sk-gallery-controls > span:nth-child(2) {height:6px}
-@container (max-width:260px) {
-  .work-gallery .work-previews {display:none}
-  .work-gallery .gallery-tools {justify-content:space-between}
+.sk-gallery-controls .sk-thumbs {display:grid;grid-template-columns:repeat(4,minmax(0,86px));gap:8px}
+.sk-thumbs > span {aspect-ratio:1.8;width:100%}
+@container (max-width:290px) {
+  .sk-gallery-controls .sk-thumbs {display:none}
+  .sk-gallery-controls {grid-template-columns:32px 44px 32px;justify-content:space-between}
+  .gallery-tools .work-previews {display:none}
+  .web-gallery .gallery-tools {justify-content:space-between}
 }
+
 .work-gallery .work-stage,.work-gallery .work-empty {
   position:relative;display:grid;width:100%;aspect-ratio:2/1;overflow:hidden;
   border-radius:10px;background:var(--card2);border:1px solid var(--brd);cursor:zoom-in;
@@ -113,7 +109,7 @@
 .work-gallery {container-type:inline-size}
 .app-gallery .work-display {
   position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
-  height:clamp(280px,68cqw,466px);overflow:hidden;border-radius:14px;
+  height:clamp(280px,74cqw,466px);overflow:hidden;border-radius:14px;
   background:radial-gradient(ellipse at 50% 95%,#8272dd47,transparent 68%),
     linear-gradient(135deg,color-mix(in srgb,var(--acc) 14%,var(--card2)),var(--card2));
 }
@@ -136,7 +132,7 @@
 .app-gallery .app-progress {flex:1;height:3px;background:var(--brd);border-radius:3px;overflow:hidden}
 .app-progress span {display:block;height:100%;background:var(--acc);transition:width .22s}
 @container (max-width:440px) {
-  .app-gallery .work-display {height:90cqw}
+  .app-gallery .work-display {height:clamp(180px,95cqw,326px)}
   .app-gallery .app-adjacent.before {right:65%}
   .app-gallery .app-adjacent.after {left:65%}
   .pf-root .app-gallery .app-adjacent {height:66%}

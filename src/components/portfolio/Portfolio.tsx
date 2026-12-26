@@ -26,14 +26,18 @@ const PROJECT_DESCRIPTIONS: Record<string, string> = {
   "CAB — Admin Dashboard": "A secure admin dashboard for managing orders, leads, templates and categories in one place. Business analytics and organized workflows help the team monitor activity and keep operations efficient.",
   "Luna — Admin Dashboard": "A health platform dashboard for wearable data, device management and patient insights. It brings voice-AI sessions, activity information and operational controls together in a focused workspace.",
   "Luna — Mobile Application": "A health tracking application that connects wearable data with voice-AI chat and personalized activity insights. Users can review progress, understand their data and stay engaged with daily wellness goals.",
-  "Zeolit — User Panel · Storefront": "A complete e-commerce storefront with product catalog, filters, cart and Stripe checkout. Customer dashboards, orders and wishlist features provide a smooth shopping experience from discovery to delivery.",
-  "Zeolit — User Panel": "**Zeolit User Panel** is a complete e-commerce storefront built with Next.js and a Node.js/Express REST API. It covers product catalog browsing, category and price filters, product details, cart, wishlist, customer dashboard and order tracking, with Stripe checkout and automated email confirmations. Ingram Micro sync keeps inventory and pricing accurate, MongoDB stores products, orders and customers, while Cloudinary and Firebase power media delivery and real-time store updates.",
-  "Zeolit — Admin Dashboard": "An operations dashboard for order management, inventory synchronization and product workflows. Analytics and organized controls help administrators manage the storefront and track business activity efficiently.",
+  "ZOELIT — User Panel · Storefront": "A complete e-commerce storefront with product catalog, filters, cart and Stripe checkout. Customer dashboards, orders and wishlist features provide a smooth shopping experience from discovery to delivery.",
+  "ZOELIT — User Panel": "**ZOELIT User Panel** is a complete e-commerce storefront built with Next.js and a Node.js/Express REST API. It covers product catalog browsing, category and price filters, product details, cart, wishlist, customer dashboard and order tracking, with Stripe checkout and automated email confirmations. Ingram Micro sync keeps inventory and pricing accurate, MongoDB stores products, orders and customers, while Cloudinary and Firebase power media delivery and real-time store updates.",
+  "ZOELIT — Admin Dashboard": "An operations dashboard for order management, inventory synchronization and product workflows. Analytics and organized controls help administrators manage the storefront and track business activity efficiently.",
   "Gesture Control": "A real-time computer-vision application that tracks hand gestures and uses them to control system volume. It combines camera input with responsive interaction to create a hands-free desktop experience.",
 };
 
+function projectText(text = "") {
+  return String(text ?? "").replace(/\b(?:zeolit|zoelit)\b/gi, "ZOELIT");
+}
+
 function projectDescription(title: string, current: string): string {
-  return current.trim() || PROJECT_DESCRIPTIONS[title] || (/^Luna Mobile Application$/i.test(title) ? PROJECT_DESCRIPTIONS["Luna — Mobile Application"] : "");
+  return projectText(current).trim() || PROJECT_DESCRIPTIONS[title] || (/^Luna Mobile Application$/i.test(title) ? PROJECT_DESCRIPTIONS["Luna — Mobile Application"] : "");
 }
 
 /** Include a second sentence when it fits the project preview. */
@@ -54,7 +58,7 @@ function conciseDescription(text: string, maxLen = 330): string {
 function usableImages(images: SlideImage[] | undefined): SlideImage[] {
   return (Array.isArray(images) ? images : [])
     .filter((img) => img && typeof img.url === "string" && /^(https?:\/\/|\/|data:image\/)/i.test(img.url.trim()))
-    .map((img) => ({ url: img.url.trim(), caption: String(img.caption || "").trim() }));
+    .map((img) => ({ url: img.url.trim(), caption: projectText(img.caption).trim() }));
 }
 
 /** Remove duplicate/blank link buttons before rendering. */
@@ -147,11 +151,7 @@ function Carousel({
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
   const [portrait, setPortrait] = useState(0);
   const [shown, setShown] = useState("");
-  const [backward, setBackward] = useState(false);
-  const selectSlide = (index: number, reverse: boolean) => {
-    setBackward(reverse);
-    setIdx(index);
-  };
+
   const touchX = useRef(0);
   const slides = useMemo(() => images.filter((img) => !broken.has(img.url)), [images, broken]);
   const count = slides.length;
@@ -180,7 +180,7 @@ function Carousel({
       } else if (!next.complete) {
         next.onload = next.onerror = advance;
       } else if (next.naturalWidth) {
-        selectSlide((safeIdx + 1) % count, false);
+        setIdx((safeIdx + 1) % count);
       } else {
         setBroken(prev => new Set(prev).add(nextUrl));
       }
@@ -202,7 +202,7 @@ function Carousel({
 
   const current = slides[safeIdx];
   const first = Math.max(0, Math.min(safeIdx - 1, count - 4));
-  const go = (step: number) => selectSlide((safeIdx + step + count) % count, step < 0);
+  const go = (step: number) => setIdx((safeIdx + step + count) % count);
   return (
     <div ref={gallery} role="group" aria-label={alt + " screenshots"} className={portrait > 0 ? "app-gallery" : "web-gallery"}>
       <div className="work-display" style={{ "--screen-ratio": portrait } as React.CSSProperties}>
@@ -215,7 +215,7 @@ function Carousel({
             </button>
           );
         })}
-      <button type="button" className="work-stage" data-reverse={backward} aria-label={"Expand " + alt}
+      <button type="button" className="work-stage" aria-label={"Expand " + alt}
         onClick={() => onOpen(safeIdx, slides)}
         onTouchStart={event => { touchX.current = event.touches[0].clientX; }}
         onTouchEnd={event => {
@@ -226,10 +226,12 @@ function Carousel({
         <img key={current.url} src={current.url} alt={current.caption || alt} loading="lazy"
           onLoad={({currentTarget: image}) => {
             setPortrait(image.naturalHeight > image.naturalWidth ? image.naturalWidth / image.naturalHeight : 0);
-            if (!shown || reducedMotion) setShown(current.url);
-            else if (shown !== current.url) image.classList.add("slide-in");
+            if (!shown || reducedMotion || !image.animate) setShown(current.url);
+            else if (shown !== current.url) {
+              const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, easing: "ease-in-out", fill: "forwards" });
+              fade.onfinish = () => { if (image.isConnected) setShown(current.url); };
+            }
           }}
-          onAnimationEnd={() => setShown(current.url)}
           onError={() => setBroken(prev => new Set(prev).add(current.url))} />
         <i className="fa-solid fa-expand" aria-hidden="true" />
       </button>
@@ -241,7 +243,7 @@ function Carousel({
         ) : <div className="work-previews">
           {slides.slice(first, first + 4).map((image, offset) => (
             <button key={image.url} type="button" aria-label={"Show screenshot " + (first + offset + 1)}
-              aria-pressed={first + offset === safeIdx} onClick={() => selectSlide(first + offset, first + offset < safeIdx)}>
+              aria-pressed={first + offset === safeIdx} onClick={() => setIdx(first + offset)}>
               <img loading="lazy" fetchPriority="low" src={image.url} alt="" />
             </button>
           ))}
@@ -420,15 +422,15 @@ function ContactForm() {
 // ─── project details page (description + technologies) ───
 
 function projectSlug(project: Pick<ProjectData, "id" | "title">): string {
-  const slug = String(project.title || "").toLowerCase().normalize("NFKD")
+  const slug = projectText(project.title).toLowerCase().normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return slug || project.id;
 }
 
 function ProjectDetail({ project, animate }: { project: ProjectData; animate: boolean }) {
   const p = project;
-  const title = p.title.replace(/\bMoble\b/i, "Mobile");
-  const summary = projectDescription(title, p.description) || p.subtitle;
+  const title = projectText(p.title).replace(/\bMoble\b/i, "Mobile");
+  const summary = projectDescription(title, p.description) || projectText(p.subtitle);
   const links = usableLinks(p.links);
   const tags = (Array.isArray(p.tags) ? p.tags : []).filter((tag) => tag && tag.label && tag.label.trim());
   const medallionIcon = p.badgeIcon || p.icon || "fa-solid fa-cube";
@@ -446,13 +448,13 @@ function ProjectDetail({ project, animate }: { project: ProjectData; animate: bo
           {eyebrow && <span className="pd-eyebrow">{eyebrow}</span>}
           <div className="pd-title-row">
             <span className="pd-medallion" aria-hidden="true"><i className={medallionIcon}></i></span>
-            <h1>{title}</h1>
+            <h1>{title.toUpperCase()}</h1>
           </div>
-          {p.subtitle && <p className="pd-subtitle">{p.subtitle}</p>}
+          {p.subtitle && <p className="pd-subtitle">{projectText(p.subtitle)}</p>}
         </header>
 
         <div className="pd-grid">
-          <section className="pd-card pd-single" aria-label={`${p.title} details`}>
+          <section className="pd-card pd-single" aria-label={`${title} details`}>
             <div className="pd-block pd-block-about" aria-labelledby="pd-about-title">
               <div className="pd-card-head">
                 <span className="pd-card-icon" aria-hidden="true"><i className="fa-solid fa-align-left"></i></span>
@@ -480,7 +482,7 @@ function ProjectDetail({ project, animate }: { project: ProjectData; animate: bo
                 {tags.length > 0 && <span className="pd-count-badge" aria-hidden="true">{tags.length}</span>}
               </div>
               {tags.length > 0 ? (
-                <ul className="pd-tech-grid" aria-label={`${p.title} technologies`}>
+                <ul className="pd-tech-grid" aria-label={`${title} technologies`}>
                   {tags.map((tag, i) => (
                     <li className="pd-tech" key={tag.label + i} style={{ "--i": i } as React.CSSProperties}>
                       <span className="pd-tech-icon" aria-hidden="true"><i className={tag.icon || "fa-solid fa-code"}></i></span>
@@ -883,7 +885,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
   if (detailMatch) {
     let key = detailMatch[1];
     try { key = decodeURIComponent(key); } catch { /* keep raw key */ }
-    const project = projects.find((p) => p.visible !== false && (projectSlug(p) === key || p.id === key));
+    const project = projects.find((p) => p.visible !== false && (projectSlug(p) === key.replace(/^zeolit\b/, "zoelit") || p.id === key));
     return (
       <div className="pf-root pd-root" style={cssVars}>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1037,8 +1039,8 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
 
           <div className="work-grid">
             {projects.filter(p => p.visible !== false).map(p => {
-              const title = p.title.replace(/\bMoble\b/i, "Mobile");
-              const summary = projectDescription(title, p.description) || p.subtitle;
+              const title = projectText(p.title).replace(/\bMoble\b/i, "Mobile");
+              const summary = projectDescription(title, p.description) || projectText(p.subtitle);
               const links = usableLinks(p.links);
               const [name, ...parts] = title.split(/\s+[–—]\s+/);
               const category = parts.join(" — ") || p.badge || p.divider;
@@ -1046,14 +1048,14 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                 <article key={p.id} className="work-entry rv">
                   <header className="work-title">
                     {category && <span>{category}</span>}
-                    <h3>{name}</h3>
+                    <h3>{name.toUpperCase()}</h3>
                   </header>
                   <div className="work-gallery">
                     <Carousel lightboxOpen={!!lb} images={usableImages(p.images)} icon={p.icon || "fa-solid fa-image"} alt={title}
                       onOpen={(idx, images) => setLb({ images, idx })} />
                   </div>
                   <div className="work-info">
-                  {p.subtitle && p.subtitle !== summary && p.subtitle !== p.badge && p.subtitle !== category && <p className="work-subtitle">{p.subtitle}</p>}
+                  {p.subtitle && p.subtitle !== summary && p.subtitle !== p.badge && p.subtitle !== category && <p className="work-subtitle">{projectText(p.subtitle)}</p>}
                   {summary && <p className="work-summary">{renderBold(conciseDescription(summary))}</p>}
                   <div className="work-actions">
                     <Link to={`/project/${encodeURIComponent(projectSlug(p))}`}>View technologies <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>
