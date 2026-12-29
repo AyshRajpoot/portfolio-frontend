@@ -21,22 +21,10 @@
 .pf-root .pd-back:hover{color:var(--accent-text);gap:13px}
 .pf-root .pd-back i{font-size:.74rem}
 
-/* hero — eyebrow on top, medallion icon inline with the project name */
+/* Project heading */
 .pf-root .pd-hero{
   display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
   margin-bottom:clamp(26px,4vw,42px);
-}
-.pf-root .pd-title-row{
-  display:flex;align-items:center;justify-content:center;gap:clamp(11px,1.6vw,17px);
-  max-width:100%;text-align:left;
-}
-.pf-root .pd-medallion{
-  display:grid;place-items:center;flex-shrink:0;
-  width:clamp(52px,5.4vw,66px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--acc) 38%,var(--card2)),var(--card));
-  border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent);
-  color:var(--accent-text);font-size:clamp(1.05rem,1.8vw,1.35rem);
-  box-shadow:0 0 0 7px color-mix(in srgb,var(--acc) 9%,transparent),0 16px 34px color-mix(in srgb,#000 28%,transparent);
 }
 .pf-root .pd-eyebrow{
   display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;
@@ -45,10 +33,15 @@
   color:var(--accent-text);font:700 .65rem/1.35 var(--fb);letter-spacing:.13em;text-transform:uppercase;
   max-width:100%;
 }
+.pf-root .pd-hero h1 span{display:block;width:max-content;margin-inline:auto}
 .pf-root .pd-hero h1{
+  transition:none!important;
   margin:0;font-size:clamp(1.6rem,3.8vw,2.65rem);line-height:1.14;letter-spacing:-.015em;
   font-weight:var(--heading-weight,700);color:var(--txt);max-width:860px;
-  text-wrap:balance;overflow-wrap:anywhere;
+  width:100%;white-space:nowrap;overflow-x:auto;overflow-wrap:normal;word-break:normal;
+}
+.pf-root .pd-hero::after{
+  content:"";width:42px;height:3px;border-radius:3px;background:var(--acc);margin-top:4px;
 }
 .pf-root .pd-subtitle{
   color:var(--mut);font-size:clamp(.94rem,1.5vw,1.05rem);line-height:1.65;
@@ -238,8 +231,6 @@
   .pf-root .pd-page{padding-top:calc(var(--nav-height,64px) + 24px)}
   .pf-root .pd-back{margin-bottom:18px;font-size:.79rem}
   .pf-root .pd-hero{gap:9px;margin-bottom:24px}
-  .pf-root .pd-title-row{gap:11px}
-  .pf-root .pd-medallion{width:46px;font-size:.96rem;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 9%,transparent),0 12px 26px color-mix(in srgb,#000 26%,transparent)}
   .pf-root .pd-eyebrow{padding:3px 8px;font-size:.57rem;letter-spacing:.11em}
   .pf-root .pd-hero h1{font-size:clamp(1.36rem,6.4vw,1.82rem);line-height:1.16}
   .pf-root .pd-subtitle{font-size:.92rem}
@@ -258,8 +249,6 @@
   .pf-root .pd-stack-foot .pd-btn:last-child:nth-child(odd){grid-column:1 / -1}
 }
 @media (max-width:360px){
-  .pf-root .pd-title-row{gap:9px}
-  .pf-root .pd-medallion{width:42px;font-size:.86rem}
   .pf-root .pd-hero h1{font-size:1.3rem}
   .pf-root .pd-stack-foot{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .pf-root .pd-stack-foot .pd-btn{padding:9px 5px;gap:5px;font-size:.69rem;border-radius:10px}

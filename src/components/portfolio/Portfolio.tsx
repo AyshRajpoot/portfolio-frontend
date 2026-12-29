@@ -433,13 +433,33 @@ function projectSlug(project: Pick<ProjectData, "id" | "title">): string {
   return slug || project.id;
 }
 
+function ProjectHeading({ title }: { title: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const el = heading.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.removeProperty("font-size");
+      const width = el.firstElementChild!.getBoundingClientRect().width;
+      if (width > el.clientWidth) {
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = Math.max(13, size * (el.clientWidth - 2) / width) + "px";
+      }
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(el.parentElement!);
+    document.fonts.ready.then(fit);
+    return () => observer.disconnect();
+  }, [title]);
+  return <h1 ref={heading}><span>{title.toUpperCase()}</span></h1>;
+}
+
 function ProjectDetail({ project, animate }: { project: ProjectData; animate: boolean }) {
   const p = project;
   const title = projectText(p.title).replace(/\bMoble\b/i, "Mobile");
   const summary = projectDescription(title, p.description) || projectText(p.subtitle);
   const links = usableLinks(p.links);
   const tags = (Array.isArray(p.tags) ? p.tags : []).filter((tag) => tag && tag.label && tag.label.trim());
-  const medallionIcon = p.badgeIcon || p.icon || "fa-solid fa-cube";
   const eyebrow = (p.badge || p.divider || "").trim();
   const paragraphs = summary.split(/\n+/).map((para) => para.trim()).filter(Boolean);
 
@@ -452,10 +472,7 @@ function ProjectDetail({ project, animate }: { project: ProjectData; animate: bo
 
         <header className="pd-hero">
           {eyebrow && <span className="pd-eyebrow">{eyebrow}</span>}
-          <div className="pd-title-row">
-            <span className="pd-medallion" aria-hidden="true"><i className={medallionIcon}></i></span>
-            <h1>{title.toUpperCase()}</h1>
-          </div>
+          <ProjectHeading title={title} />
           {p.subtitle && <p className="pd-subtitle">{projectText(p.subtitle)}</p>}
         </header>
 
@@ -1097,6 +1114,17 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
             {config.about.paragraphs.map((p, i) => (
               <p key={i}>{renderBold(p)}</p>
             ))}
+            <section className="experience-letter" aria-label="Work experience">
+              <div>
+                <span>Work experience</span>
+                <strong>Full Stack Developer · Growmify</strong>
+                <small>Jan 2025 – Dec 2026</small>
+              </div>
+              <a href="/growmify-experience.pdf" target="_blank" rel="noopener noreferrer"
+                aria-label="View Growmify experience letter as a PDF in a new tab">
+                <i className="fa-regular fa-file-pdf" aria-hidden="true" /> View PDF
+              </a>
+            </section>
           </div>
         </div>
       </section>}
@@ -1640,6 +1668,13 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .acard{padding:clamp(24px,3.2vw,36px)}
 .pf-root .acard h3{font-size:clamp(1rem,.92rem + .5vw,1.22rem);font-weight:700;margin-bottom:16px;line-height:1.3}
 .pf-root .acard p{font-size:clamp(.86rem,.8rem + .35vw,1rem);line-height:1.78;margin-bottom:14px}
+.pf-root .experience-letter{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;text-align:left;margin-top:24px;padding-top:20px;border-top:1px solid var(--brd)}
+.pf-root .experience-letter div{display:grid;gap:4px}
+.pf-root .experience-letter span{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--accent-text)}
+.pf-root .experience-letter strong{font:700 1rem/1.4 var(--fh)}
+.pf-root .experience-letter small{color:var(--mut)}
+.pf-root .experience-letter a{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;background:var(--acc);color:var(--on-acc);font-size:.86rem;font-weight:600}
+@media(max-width:520px){.pf-root .experience-letter a{width:100%}}
 .pf-root .cc{padding:24px 16px;min-height:156px;border-radius:var(--card-radius,14px)}
 .pf-root .cc h3{font-size:.93rem;font-weight:700;margin-bottom:5px}
 .pf-root .cc p{font-size:.78rem;line-height:1.5}

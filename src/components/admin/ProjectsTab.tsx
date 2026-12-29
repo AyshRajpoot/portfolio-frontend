@@ -371,7 +371,7 @@ export function ProjectsTab({ config, projects, reload }: Props) {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Project detail icon" hint="Shown beside the title on the project detail page.">
+              <Field label="Admin thumbnail icon" hint="Used in this list when a screenshot is unavailable.">
                 <IconInput value={form.badgeIcon} onChange={(v) => setF({ badgeIcon: v })} />
               </Field>
               <Field label="Fallback Icon" hint="Shown when a project has no screenshots">
