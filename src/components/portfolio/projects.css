@@ -101,9 +101,7 @@
     background:linear-gradient(245deg,var(--card,#11243a),var(--bg,#07111f));
   }
 }
-@media(max-width:900px){
-  .work-grid .work-entry:nth-child(even) {grid-template-areas:"title" "info" "media"}
-}
+
 .pf-root .work-stage img,.pf-root .work-previews img {height:100%;width:100%}
 .work-gallery {container-type:inline-size}
 .app-gallery .work-display {
@@ -134,4 +132,20 @@
   .app-gallery .app-adjacent.before {right:65%}
   .app-gallery .app-adjacent.after {left:65%}
   .pf-root .app-gallery .app-adjacent {height:66%}
+}
+
+.work-short {display:none}
+@media(max-width:767px){
+  .work-info p {font-size:clamp(13px,3.6vw,14px);line-height:1.55}
+  .work-actions .work-long {display:none}
+  .work-actions .work-short {display:inline}
+  .work-grid .work-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .work-actions > :only-child {grid-column:1/-1}
+  .work-grid .work-actions a {padding:6px 2px;min-height:40px;gap:5px;white-space:nowrap;font-size:clamp(11px,3.3vw,13px)}
+  .work-actions a i {font-size:.9em}
+  .work-grid .work-entry {gap:15px}
+}
+@media(max-width:290px){
+  .work-actions .work-short {font-size:10px}
+  .work-grid .work-actions a {gap:2px}
 }

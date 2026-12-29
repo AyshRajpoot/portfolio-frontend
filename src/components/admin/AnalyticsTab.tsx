@@ -170,16 +170,16 @@ export function AnalyticsTab() {
     <div className="mx-auto w-full min-w-0 max-w-[1380px] space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-primary">Portfolio insights</p><h2 className="text-2xl font-semibold tracking-tight">Visitor Analytics</h2></div>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button><Button variant="outline" size="sm" onClick={() => setDeleteTarget("all")} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
+        <div className="visit-tools flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportCsv} disabled={!visits.length}><Download className="mr-2 h-4 w-4" />Export<span className="hidden sm:inline">&nbsp;CSV</span></Button><Button variant="outline" size="sm" onClick={() => setDeleteTarget("all")} disabled={!total}><Trash2 className="mr-2 h-4 w-4" />Delete all</Button><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button></div>
       </div>
-      <div className="flex flex-wrap items-end gap-3 [&_label]:max-w-full [&_select]:max-w-full rounded-xl border bg-card p-4">
+      <div className="visit-filters flex flex-wrap items-end gap-3 [&_label]:max-w-full [&_select]:max-w-full rounded-xl border bg-card p-4">
         <label className="text-xs font-medium">From<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
         <label className="text-xs font-medium">To<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
         <label className="text-xs font-medium">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{countries.map((value) => <option key={value} value={value}>{countryName(value)}</option>)}</select></label>
         <label className="text-xs font-medium">Device<select value={device} onChange={(e) => { setDevice(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></label>
         <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setCountry("all"); setDevice("all"); setPage(1); }}>Clear filters</Button>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <Stat icon={Eye} label="Total visits" value={stats.visits} />
         <Stat icon={Globe2} label="Countries" value={stats.countries} />
         <Stat icon={BarChart3} label="Pages viewed" value={stats.pages} />
@@ -190,7 +190,7 @@ export function AnalyticsTab() {
           <div>
             <h3 className="font-semibold">Recent visits</h3>
           </div>
-          <div role="group" aria-label="Visit columns" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+          <div role="group" aria-label="Visit columns" className="visit-tabs flex flex-wrap gap-1 rounded-lg bg-muted p-1">
             {(Object.keys(views) as View[]).map(name => (
               <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}
                 className="rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm">
@@ -317,7 +317,7 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
 }
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Eye; label: string; value: string | number }) {
-  return <div className="rounded-xl border bg-card p-5"><Icon className="mb-4 h-5 w-5 text-primary" /><p className="text-sm text-muted-foreground">{label}</p><p className={typeof value === "string" ? "mt-1 text-base font-semibold" : "mt-1 text-2xl font-semibold"}>{value}</p></div>;
+  return <div className="min-w-0 break-words rounded-xl border bg-card p-3 sm:p-5"><Icon className="mb-4 h-5 w-5 text-primary" /><p className="text-sm text-muted-foreground">{label}</p><p className={typeof value === "string" ? "mt-1 text-sm font-semibold sm:text-base" : "mt-1 text-2xl font-semibold"}>{value}</p></div>;
 }
 
 export function AnalyticsDetailPage() {

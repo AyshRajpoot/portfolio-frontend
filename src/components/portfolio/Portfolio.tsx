@@ -1032,10 +1032,10 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                   {p.subtitle && p.subtitle !== summary && p.subtitle !== p.badge && p.subtitle !== category && <p className="work-subtitle">{projectText(p.subtitle)}</p>}
                   {summary && <p className="work-summary">{renderBold(conciseDescription(summary))}</p>}
                   <div className="work-actions">
-                    <Link to={`/project/${encodeURIComponent(projectSlug(p))}`}>View technologies <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>
+                    <Link to={`/project/${encodeURIComponent(projectSlug(p))}`} aria-label="View technologies"><span className="work-long">View technologies</span><span className="work-short">Tech stack</span> <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>
                     {links.slice(0, 1).map(link => (
                       <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
-                        {link.label} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                        <span className="work-long">{link.label}</span><span className="work-short">Visit</span> <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
                       </a>
                     ))}
                   </div>
@@ -1689,11 +1689,11 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
 @media(min-width:340px) and (max-width:700px){
-  .pf-root .hphoto{position:relative;align-self:stretch;margin-top:16px}
-  .pf-root .hphoto .himg{position:absolute;inset:0;max-width:none}
-  .pf-root .hphoto .hframe,.pf-root .hphoto .hframe img,.pf-root .hphoto .hfb{height:100%;aspect-ratio:auto}
-  .pf-root .hphoto .hframe{position:relative}
-  .pf-root .hphoto .hframe img{position:absolute;inset:0;max-height:none;object-fit:cover;object-position:50% 45%}
+  .pf-root .hgrid{grid-template-areas:"intro photo" "desc desc" "btns btns" "stats stats"}
+  .pf-root .hphoto{align-self:center}
+  .pf-root .hphoto .himg{max-width:none}
+  .pf-root .hphoto .hframe,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto}
+  .pf-root .hphoto .hframe img{height:100%;object-fit:cover;object-position:50% 42%}
   .pf-root .hero h1{font-size:clamp(1.65rem,7.25vw,2.35rem)}
   .pf-root .typed{line-height:1.3;min-height:2.6em;margin-bottom:6px}
   .pf-root .hero .hdesc{margin-bottom:0}
@@ -1721,7 +1721,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "intro" "desc" "btns" "stats";text-align:center}
   .pf-root .hphoto{width:100%;justify-self:center;margin-bottom:16px}
   .pf-root .hphoto .hframe{width:100px;margin-inline:auto}
-  .pf-root .hframe img{aspect-ratio:4/5}
+  .pf-root .hframe img,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto;object-fit:cover}
   .pf-root .htag{margin-bottom:10px}
   .pf-root .hero h1{font-size:clamp(1.4rem,9vw,1.7rem)}
   .pf-root .typed{line-height:1.35;min-height:2.7em;margin-bottom:4px}

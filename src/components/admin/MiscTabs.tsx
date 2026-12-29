@@ -1,3 +1,4 @@
+import { adminFetch } from "@/lib/adminApi";
 import { SkillOrbit } from "@/components/portfolio/SkillOrbit";
 import { getShellTokens } from "@/lib/adminTheme";
  
@@ -502,6 +503,35 @@ export function PasswordTab() {
 
 // ═══ DASHBOARD ═══
 
+function DashboardAnalytics({ open }: { open: () => void }) {
+  const [stats, setStats] = useState<{ visits: number; pages: number; countries: number } | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    adminFetch("/api/admin/analytics?page=1&pageSize=1", { signal: controller.signal, cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error("Analytics unavailable");
+        return response.json();
+      })
+      .then(({ total, summary }) => setStats({ visits: total, pages: summary.pages, countries: summary.countries }))
+      .catch(() => { if (!controller.signal.aborted) setStats(null); });
+    return () => controller.abort();
+  }, []);
+  return (
+    <section className="rounded-xl border bg-card p-4" aria-label="Visitor analytics">
+      <button onClick={open} className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold">
+        Visitor analytics <ArrowRight className="h-4 w-4 text-primary" />
+      </button>
+      {stats === null ? <p className="mt-3 text-sm text-muted-foreground">Analytics unavailable</p> :
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground" aria-busy={!stats}>
+          {([["Visits", stats?.visits], ["Pages", stats?.pages], ["Countries", stats?.countries]] as const).map(([label, value]) =>
+            <div key={label} className="min-w-0 break-words"><dt>{label}</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums text-foreground">{value?.toLocaleString() ?? "…"}</dd>
+            </div>)}
+        </dl>}
+    </section>
+  );
+}
+
 export function DashboardTab({
   config, projects, skills, go,
 }: {
@@ -531,12 +561,12 @@ export function DashboardTab({
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Manage your portfolio, CV and visual identity from one clean workspace. Saved changes go live automatically.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-sm:[&>*]:justify-center max-sm:[&>*]:gap-1 max-sm:[&>*]:px-1 max-sm:[&>*]:text-xs max-[310px]:[&_svg]:hidden">
             <button onClick={() => go("theme")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:opacity-90">
-              <Palette className="h-4 w-4" /> Customize design
+              <Palette className="h-4 w-4" /> <span>Customize<span className="hidden sm:inline"> design</span></span>
             </button>
             <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium hover:bg-accent">
-              <Eye className="h-4 w-4" /> Preview portfolio
+              <Eye className="h-4 w-4" /> <span>Preview<span className="hidden sm:inline"> portfolio</span></span>
             </a>
           </div>
         </div>
@@ -551,6 +581,7 @@ export function DashboardTab({
           </button>
         ))}
       </div>
+      <DashboardAnalytics open={() => go("analytics")} />
       <div>
         <div className="mb-3 flex items-end justify-between">
           <div><h3 className="text-base font-semibold">Quick actions</h3><p className="text-xs text-muted-foreground">Jump straight into any part of your site.</p></div>

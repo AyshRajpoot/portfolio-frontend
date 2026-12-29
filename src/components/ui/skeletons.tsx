@@ -183,12 +183,11 @@ export function PortfolioSkeleton() {
             <Skeleton className="h-7 w-32 max-w-full rounded-full" />
             <Skeleton className="h-8 w-full rounded-lg" />
             <Skeleton className="h-5 w-4/5 rounded-md" />
-            <div className="grid w-full gap-2">
-              {[0,1,2,3].map(i => <Skeleton key={i} className="h-3 w-full rounded-md" />)}
-              <Skeleton className="h-3 w-2/3 rounded-md" />
-            </div>
           </div>
-          <Skeleton className="w-full self-stretch rounded-xl min-[340px]:mt-4 max-[340px]:order-first max-[340px]:mx-auto max-[340px]:h-[125px] max-[340px]:w-[100px]" />
+          <Skeleton className="aspect-square w-full self-center rounded-xl max-[340px]:order-first max-[340px]:mx-auto max-[340px]:w-[100px]" />
+          <div className="col-span-full grid gap-2">
+            <Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-2/3" />
+          </div>
           <div className="col-span-full grid grid-cols-2 gap-2 max-[340px]:grid-cols-1">
             <Skeleton className="h-11 rounded-xl" /><Skeleton className="h-11 rounded-xl" />
           </div>
@@ -286,11 +285,14 @@ export function CvSkeleton() {
 export function AnalyticsSkeleton({ detail = false }: { detail?: boolean }) {
   return <div role="status" aria-label="Loading visit data" className="space-y-5">
     <Skeleton className="h-9 w-48 max-w-full" />
+    {!detail && <div className="grid grid-cols-3 gap-2 md:hidden">
+      {[0,1,2].map(i => <Skeleton key={i} className="h-9" />)}
+    </div>}
     <Skeleton className="h-28 w-full rounded-xl" />
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className={detail ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-4" : "grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4"}>
       {Array.from({ length: detail ? 6 : 4 }, (_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
     </div>
-    {Array.from({ length: detail ? 2 : 5 }, (_, i) => <Skeleton key={i} className="h-40 w-full rounded-xl xl:h-20" />)}
+    {Array.from({ length: detail ? 2 : 5 }, (_, i) => <Skeleton key={i} className={detail ? "h-40 w-full rounded-xl xl:h-20" : "h-12 w-full rounded-md"} />)}
   </div>;
 }
 
