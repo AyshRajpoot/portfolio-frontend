@@ -22,8 +22,10 @@
 .work-title > span::before {content:"";width:24px;height:2px;background:var(--acc)}
 .pf-root .work-title h3 {
   margin-top:10px;font:650 clamp(1.15rem,2vw,1.8rem)/1.25 var(--fh);
-  color:var(--txt);letter-spacing:-.02em;white-space:nowrap;overflow-x:auto;transition:none!important;
+  color:var(--txt);letter-spacing:-.02em;white-space:nowrap;transition:none!important;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
 }
+.pf-root .work-title h3::-webkit-scrollbar {display:none}
 .pf-root .work-title h3 span,.pf-root .pd-hero h1 span {display:block;width:max-content;font:inherit;transition:none!important}
 @media(max-width:900px){
   .work-grid .work-title {padding-bottom:8px}
