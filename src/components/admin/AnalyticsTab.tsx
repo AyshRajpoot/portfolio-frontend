@@ -1,6 +1,6 @@
 import "./visits.css";
 import { AnalyticsSkeleton } from "@/components/ui/skeletons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Clock3, Download, Eye, Globe2, Loader2, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,7 +11,7 @@ import { adminFetch } from "@/lib/adminApi";
 interface Visit {
   lastActivePage?: string;
   returning?: boolean; organization?: string; isp?: string;
-  id: string; sessionId: string; ip: string; country: string; city: string;
+  id: string; sessionId: string; ip: string; isLocalhost?: boolean; country: string; city: string;
   device: string; browser: string; os: string; referrer: string;
   firstSeenAt: string; lastSeenAt: string; pages: number; paths: string[]; sections?: string[]; durationSeconds: number;
 }
@@ -102,10 +102,23 @@ export function AnalyticsTab() {
   const [to, setTo] = useState("");
   const [country, setCountry] = useState("all");
   const [device, setDevice] = useState("all");
+  const [source, setSource] = useState("all");
+  const [search, setSearch] = useState("");
+  const [ip, setIp] = useState("");
+  useEffect(() => {
+    if (search.trim() === ip) return;
+    const timer = setTimeout(() => { setIp(search.trim()); setPage(1); }, 400);
+    return () => clearTimeout(timer);
+  }, [search, ip]);
+  const [initial, setInitial] = useState(true);
+  const request = useRef(0);
   const load = async () => {
+    const current = ++request.current;
     setLoading(true);
     try {
       const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+      if (source !== "all") query.set("source", source);
+      if (ip) query.set("ip", ip);
       if (from) query.set("from", from);
       if (to) query.set("to", to);
       if (country !== "all") query.set("country", country);
@@ -113,14 +126,15 @@ export function AnalyticsTab() {
       const response = await adminFetch(`/api/admin/analytics?${query}`, { cache: "no-store" });
       if (response.ok) {
         const result = await response.json();
+        if (current !== request.current) return;
         setVisits(result.items || []);
         setTotal(result.total || 0);
         setCountries(result.countries || []);
         setSummary(result.summary || { countries: 0, pages: 0, time: 0 });
       }
-    } finally { setLoading(false); }
+    } finally { if (current === request.current) { setLoading(false); setInitial(false); } }
   };
-  useEffect(() => { void load(); }, [from, to, country, device, page]);
+  useEffect(() => { void load(); }, [from, to, country, device, source, ip, page]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // A filter or deletion can leave the current page past the end.
   useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
@@ -165,7 +179,7 @@ export function AnalyticsTab() {
     }
   };
 
-  if (loading && !visits.length) return <AnalyticsSkeleton />;
+  if (initial) return <AnalyticsSkeleton />;
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1380px] space-y-6">
       <div className="admin-page-heading flex flex-wrap items-end justify-between gap-4">
@@ -177,7 +191,9 @@ export function AnalyticsTab() {
         <label className="text-xs font-medium">To<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm" /></label>
         <label className="text-xs font-medium">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All countries</option>{countries.map((value) => <option key={value} value={value}>{countryName(value)}</option>)}</select></label>
         <label className="text-xs font-medium">Device<select value={device} onChange={(e) => { setDevice(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></label>
-        <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setCountry("all"); setDevice("all"); setPage(1); }}>Clear filters</Button>
+        <label className="text-xs font-medium">Source<select value={source} onChange={e => { setSource(e.target.value); setPage(1); }} className="mt-1 block h-9 rounded-lg border bg-background px-2 text-sm"><option value="all">All sources</option><option value="localhost">Localhost</option></select></label>
+        <label className="text-xs font-medium">IP address<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Exact IP" className="mt-1 block h-9 w-40 rounded-lg border bg-background px-2 text-sm" /></label>
+        <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setIp(""); setSource("all"); setFrom(""); setTo(""); setCountry("all"); setDevice("all"); setPage(1); }}>Clear filters</Button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <Stat icon={Eye} label="Total visits" value={stats.visits} />
@@ -210,7 +226,7 @@ export function AnalyticsTab() {
               <tr key={visit.id} className="cursor-pointer border-t transition-colors hover:bg-accent/40"
                 onClick={() => navigate(`/admin/analytics/${visit.id}`)}>
 
-                <td data-label="IP address" className="font-semibold">{visit.ip || "—"}</td>
+                <td data-label="IP address" className="font-semibold">{visit.ip || "—"}{visit.isLocalhost && <small className="block text-primary">Localhost</small>}</td>
                 {columns.map(name => {
                   const value = fields[name](visit);
                   return <td key={name} data-label={name}>{value || "—"}</td>;
@@ -401,6 +417,7 @@ export function AnalyticsDetailPage() {
           <dl className="grid gap-y-3">
             {visit.returning != null && <Info label="Visitor" value={visit.returning ? "Returning" : "New"} />}
             <Info label="Location" value={location} />
+            {visit.isLocalhost && <Info label="Source" value="Localhost" />}
             <Info label="IP address" value={visit.ip} />
             <Info label="Device" value={[visit.device, visit.os, visit.browser].filter(Boolean).join(" · ")} />
             {visit.organization && <Info label="Network" value={visit.organization} />}
