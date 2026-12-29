@@ -1124,7 +1124,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
               </div>
               <a href="/growmify-experience.pdf" target="_blank" rel="noopener noreferrer"
                 aria-label="View Growmify experience letter as a PDF in a new tab">
-                <i className="fa-regular fa-file-pdf" aria-hidden="true" /> View PDF
+                <i className="fa-regular fa-file-pdf" aria-hidden="true" /> View Experience Letter
               </a>
             </section>
           </div>
@@ -1676,7 +1676,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .pf-root .experience-letter strong{font:700 1rem/1.4 var(--fh)}
 .pf-root .experience-letter small{color:var(--mut)}
 .pf-root .experience-letter a{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;background:var(--acc);color:var(--on-acc);font-size:.86rem;font-weight:600}
-@media(max-width:520px){.pf-root .experience-letter a{width:100%}}
+@media(max-width:520px){.pf-root .experience-letter a{width:100%;padding-inline:6px;font-size:clamp(12px,3.8vw,14px)}}
 .pf-root .cc{padding:24px 16px;min-height:156px;border-radius:var(--card-radius,14px)}
 .pf-root .cc h3{font-size:.93rem;font-weight:700;margin-bottom:5px}
 .pf-root .cc p{font-size:.78rem;line-height:1.5}
