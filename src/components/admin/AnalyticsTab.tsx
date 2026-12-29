@@ -63,10 +63,10 @@ const clock = (value: string) => value ? timeFormat.format(new Date(value)) : "�
 const date = (value: string) => day(value) + " · " + clock(value);
 
 const fields = {
-  "Date": (v: Visit) => day(v.firstSeenAt),
-  "Time": (v: Visit) => clock(v.firstSeenAt),
-  "Duration": (v: Visit) => duration(v.durationSeconds),
-  "Last active page": lastPage,
+
+
+  "Duration": (v: Visit) => Math.round(v.durationSeconds || 0) + "s",
+  "Page": lastPage,
   "Device": (v: Visit) => v.device,
   "Browser": (v: Visit) => v.browser,
   "OS": (v: Visit) => v.os,
@@ -76,12 +76,12 @@ const fields = {
   "ISP": (v: Visit) => v.isp,
 };
 type Field = keyof typeof fields;
-const activity: Field[] = ["Last active page", "Duration", "Date", "Time"];
+const activity: Field[] = ["Country", "City", "Page", "Duration"];
 const views = {
   Activity: activity,
-  Device: ["Device", "Browser", "OS", "Last active page"],
-  Network: ["City", "Country", "Organization", "ISP"],
-  All: ["Device", "Browser", "OS", "City", "Country", "Organization", "ISP", ...activity],
+  Device: ["Device", "Browser", "OS", "Page"],
+  Network: ["Country", "City", "Organization", "ISP"],
+  All: [...activity, "Device", "Browser", "OS", "Organization", "ISP"],
 } satisfies Record<string, Field[]>;
 type View = keyof typeof views;
 const PAGE_SIZE = 10;
@@ -202,14 +202,14 @@ export function AnalyticsTab() {
         <div key={view} className="overflow-x-auto" role="region" aria-label="Recent visits" tabIndex={0}>
           <table className="visits-table w-full text-left text-sm tabular-nums" aria-label="Recent visits">
             <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
-              <tr>{["#", "IP address", ...columns, "Visitor", "Actions"].map(name => (
+              <tr>{["IP address", ...columns, "Visitor", "Date", "Time", "Actions"].map(name => (
                 <th key={name} scope="col">{name}</th>
               ))}</tr>
             </thead>
-            <tbody>{visits.map((visit, index) => (
+            <tbody>{visits.map(visit => (
               <tr key={visit.id} className="cursor-pointer border-t transition-colors hover:bg-accent/40"
                 onClick={() => navigate(`/admin/analytics/${visit.id}`)}>
-                <td data-label="#" className="text-muted-foreground">{(page - 1) * PAGE_SIZE + index + 1}</td>
+
                 <td data-label="IP address" className="font-semibold">{visit.ip || "—"}</td>
                 {columns.map(name => {
                   const value = fields[name](visit);
@@ -220,6 +220,8 @@ export function AnalyticsTab() {
                     {visit.returning ? "Returning" : visit.returning === false ? "New" : "—"}
                   </span>
                 </td>
+                <td data-label="Date">{day(visit.firstSeenAt)}</td>
+                <td data-label="Time">{clock(visit.firstSeenAt)}</td>
                 <td data-label="Actions" onClick={e => e.stopPropagation()}>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -336,11 +338,11 @@ export function AnalyticsDetailPage() {
     return () => { active = false; window.clearInterval(timer); };
   }, [id]);
   if (!visit) return <AnalyticsSkeleton detail />;
-  const pages = visit.pageViews;
+  const pages = [...(visit.pageViews ?? [])].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
   const latest = pages.reduce((last, page) =>
     !last || Date.parse(page.lastSeenAt) >= Date.parse(last.lastSeenAt) ? page : last,
     undefined as VisitDetail["pageViews"][number] | undefined);
-  const total = pages.reduce((sum, page) => sum + page.durationSeconds, 0);
+  const total = pages.reduce((sum, page) => sum + (page.durationSeconds || 0), 0);
   const sameNetwork = visit.organization?.trim().toLowerCase() === visit.isp?.trim().toLowerCase();
   const sameDay = day(visit.firstSeenAt) === day(visit.lastSeenAt);
   const location = [visit.city, countryName(visit.country)].filter(Boolean).join(", ");
@@ -364,30 +366,30 @@ export function AnalyticsDetailPage() {
         </header>
         <section className="border-t py-5">
           <h3 className="mb-3 font-semibold">Pages visited</h3>
-          <table className="w-full text-left text-sm tabular-nums" aria-label="Pages visited">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th className="pb-2 font-medium">Page</th>
-                <th className="w-1/4 pb-2 font-medium">Started</th>
-                <th className="w-1/5 pb-2 text-right font-medium">Duration</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y border-t">
-              {pages.map(page => (
-                <tr key={page.path}>
-                  <td className="py-3 pr-2">
-                    <span title={page.path}>{labelFor(page.path)}</span>
-                    {latest === page && pages.length > 1 && <span className="ml-2 text-xs font-medium text-primary">Last</span>}
-                  </td>
-                  <td className="pr-1 text-muted-foreground">
-                    {day(page.startedAt) !== day(visit.firstSeenAt) && <div className="text-xs">{day(page.startedAt)}</div>}
-                    <span className="whitespace-nowrap">{clock(page.startedAt)}</span>
-                  </td>
-                  <td className="text-right">{duration(page.durationSeconds)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto" role="region" aria-label="Page activity" tabIndex={0}>
+            <table className="w-full min-w-[480px] text-left text-sm tabular-nums" aria-label="Pages visited">
+              <thead className="text-xs text-muted-foreground">
+                <tr>{["Page", "Active time", "Started", "Last active"].map(label =>
+                  <th key={label} scope="col" className="pb-2 pr-3 font-medium">{label}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y border-t">
+                {pages.map(page => (
+                  <tr key={page.path}>
+                    <td className="max-w-[260px] py-3 pr-3">
+                      <span className="font-medium">{labelFor(page.path)}</span>
+                      {latest === page && pages.length > 1 && <span className="ml-2 text-xs font-medium text-primary">Last</span>}
+                      {labelFor(page.path) !== page.path && <div className="text-xs text-muted-foreground">{page.path}</div>}
+                    </td>
+                    <td className="whitespace-nowrap pr-3 font-semibold">{duration(page.durationSeconds)}</td>
+                    {[page.startedAt, page.lastSeenAt].map((stamp, i) =>
+                      <td key={i} className="whitespace-nowrap py-3 pr-3 text-muted-foreground">
+                        {clock(stamp)}<div className="text-xs">{day(stamp)}</div>
+                      </td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!pages.length && <p className="py-3 text-muted-foreground">No pages recorded.</p>}
           {!!visit.sections?.length && <p className="mt-2 text-xs leading-5 text-muted-foreground">
             Sections reached · {visit.sections.map(labelFor).join(", ")}

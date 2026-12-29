@@ -255,25 +255,52 @@ function Lightbox({
   onClose: () => void;
 }) {
   const [idx, setIdx] = useState(data.idx);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-
   const count = data.images.length;
-  const go = useCallback((d: number) => setIdx((i) => (i + d + count) % count), [count]);
+  const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 });
+  const gesture = useRef({ ...zoom, cx: 0, cy: 0, distance: 0, swipe: false });
+  const go = useCallback((d: number) => {
+    setZoom({ scale: 1, x: 0, y: 0 });
+    setIdx(i => (i + d + count) % count);
+  }, [count]);
 
-  // Swipe left/right on touch devices (and trackpads that emit touch events).
-  const onTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    touchStart.current = { x: t.clientX, y: t.clientY };
-  };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    const start = touchStart.current;
-    touchStart.current = null;
-    if (!start || count < 2) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
+  function measure(e: React.TouchEvent) {
+    const [a, b = a] = [e.touches[0], e.touches[1]];
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      cx: (a.clientX + b.clientX - rect.left - rect.right) / 2,
+      cy: (a.clientY + b.clientY - rect.top - rect.bottom) / 2,
+      distance: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY),
+    };
+  }
+  function onTouchStart(e: React.TouchEvent) {
+    gesture.current = { ...zoom, ...measure(e), swipe: e.touches.length === 1 && zoom.scale === 1 };
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    const start = gesture.current;
+    if (start.swipe) return;
+    const { cx, cy, distance } = measure(e);
+    const scale = Math.max(1, Math.min(5, start.distance ? start.scale * distance / start.distance : start.scale));
+    const limit = (offset: number, size: number) => {
+      const max = size * (scale - 1) / 2;
+      return Math.min(max, Math.max(-max, offset));
+    };
+    setZoom({
+      scale,
+      x: limit(cx - (start.cx - start.x) * scale / start.scale, e.currentTarget.clientWidth),
+      y: limit(cy - (start.cy - start.y) * scale / start.scale, e.currentTarget.clientHeight),
+    });
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    if (e.touches.length) {
+      gesture.current = { ...zoom, ...measure(e), swipe: false };
+      return;
+    }
+    if (!gesture.current.swipe || count < 2) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = e.changedTouches[0].clientX - rect.left - rect.width / 2 - gesture.current.cx;
+    const dy = e.changedTouches[0].clientY - rect.top - rect.height / 2 - gesture.current.cy;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-  };
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -293,13 +320,13 @@ function Lightbox({
 
   return (
     <div id="lb" className="on" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div
-        id="lbwrap"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        style={{ touchAction: "pan-y" }}
-      >
-        <img id="lbimg" src={img.url} alt={img.caption || ""} draggable={false} />
+      <div id="lbwrap">
+        <div style={{ touchAction: "none", overflow: "hidden" }}
+          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+          onDoubleClick={() => setZoom({ scale: zoom.scale > 1 ? 1 : 2, x: 0, y: 0 })}>
+          <img id="lbimg" src={img.url} alt={img.caption || ""} draggable={false}
+            style={{ transform: "translate(" + zoom.x + "px," + zoom.y + "px) scale(" + zoom.scale + ")" }} />
+        </div>
         <button id="lbx" aria-label="Close preview" onClick={onClose}><i className="fa-solid fa-xmark"></i></button>
         {count > 1 && (
           <>
@@ -1035,7 +1062,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                     <Link to={`/project/${encodeURIComponent(projectSlug(p))}`} aria-label="View technologies"><span className="work-long">View technologies</span><span className="work-short">Tech stack</span> <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>
                     {links.slice(0, 1).map(link => (
                       <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
-                        <span className="work-long">{link.label}</span><span className="work-short">Visit</span> <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                        <span className="work-long">{link.label}</span><span className="work-short">Visit Site</span> <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
                       </a>
                     ))}
                   </div>
@@ -1628,10 +1655,10 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 /* compact, polished light/dark toggle */
 .pf-root .mode-switch{
   order:1;display:inline-flex;align-items:center;justify-content:center;flex:none;
-  width:36px;height:36px;padding:0;border-radius:50%;
+  width:38px;height:38px;padding:0;border-radius:11px;
   border:1px solid color-mix(in srgb,var(--acc) 24%,var(--brd));
   background:color-mix(in srgb,var(--card) 72%,transparent);
-  color:var(--mut);cursor:pointer;
+  color:var(--accent-text);cursor:pointer;
   transition:background .2s,color .2s,border-color .2s,transform .2s,box-shadow .2s;
 }
 .pf-root .mode-switch svg{width:17px;height:17px;flex:none;stroke-width:2.1}
@@ -1689,7 +1716,9 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
 @media(min-width:340px) and (max-width:700px){
-  .pf-root .hgrid{grid-template-areas:"intro photo" "desc desc" "btns btns" "stats stats"}
+  .pf-root .mode-switch{color:var(--accent-text);background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-radius:10px}
+  .pf-root .mode-switch svg{width:19px;height:19px;stroke-width:1.8}
+  .pf-root .hgrid{grid-template-columns:minmax(0,1fr) clamp(116px,35vw,200px);grid-template-areas:"intro photo" "desc desc" "btns btns" "stats stats"}
   .pf-root .hphoto{align-self:center}
   .pf-root .hphoto .himg{max-width:none}
   .pf-root .hphoto .hframe,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto}
@@ -1720,7 +1749,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root{--mobile-inset:16px}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "intro" "desc" "btns" "stats";text-align:center}
   .pf-root .hphoto{width:100%;justify-self:center;margin-bottom:16px}
-  .pf-root .hphoto .hframe{width:100px;margin-inline:auto}
+  .pf-root .hphoto .hframe{width:min(54vw,158px);margin-inline:auto}
   .pf-root .hframe img,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto;object-fit:cover}
   .pf-root .htag{margin-bottom:10px}
   .pf-root .hero h1{font-size:clamp(1.4rem,9vw,1.7rem)}

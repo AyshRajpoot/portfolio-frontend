@@ -431,6 +431,12 @@ function PanelShell({ mode }: { mode: ReturnType<typeof useColorMode> }) {
   const { payload, logout } = useAdmin();
   const [preview, setPreview] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileNav(false); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [mobileNav]);
   const [pvKey, setPvKey] = useState(0);
   const [unread, setUnread] = useState(0);
   const [search, setSearch] = useState("");
@@ -653,13 +659,7 @@ function PanelShell({ mode }: { mode: ReturnType<typeof useColorMode> }) {
           <>
             <button type="button" aria-label="Close navigation" onClick={() => setMobileNav(false)} className="fixed inset-0 z-40 bg-slate-950/45 md:hidden" />
             <aside className="admin-sidebar adm-scroll fixed inset-y-0 left-0 z-50 flex w-[min(86vw,320px)] flex-col overflow-y-auto p-3 pt-4 shadow-2xl md:hidden">
-              <div className="mb-5 flex items-center justify-between px-2">
-                <div>
-                  <p className="text-sm font-semibold">Manage portfolio</p>
-                  <p className="admin-muted text-[11px]">All sections in one place</p>
-                </div>
-                <button type="button" aria-label="Close navigation" onClick={() => setMobileNav(false)} className="admin-iconbtn rounded-lg p-2 text-lg">×</button>
-              </div>
+
               <div className="space-y-0.5">
                 {NAV_ITEMS.map((item) => {
                   const active = isActive(item.href);
