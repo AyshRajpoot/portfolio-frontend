@@ -1715,11 +1715,12 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
   .pf-root .hstats span{font-size:.54rem}
   .pf-root .hgrid{grid-template-columns:minmax(0,1fr) 92px;gap:0 12px}
 }
-@media(min-width:340px) and (max-width:700px){
+@media(max-width:700px){
   .pf-root .mode-switch{color:var(--accent-text);background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-radius:10px}
   .pf-root .mode-switch svg{width:19px;height:19px;stroke-width:1.8}
-  .pf-root .hgrid{grid-template-columns:minmax(0,1fr) clamp(116px,35vw,200px);grid-template-areas:"intro photo" "desc desc" "btns btns" "stats stats"}
-  .pf-root .hphoto{align-self:center}
+  .pf-root .hgrid{grid-template-columns:minmax(0,1fr) min(41vw,240px);column-gap:12px;grid-template-areas:"intro photo" "desc desc" "btns btns" "stats stats"}
+  .pf-root .hintro{min-width:0;align-self:center}
+  .pf-root .hphoto{align-self:start;width:100%}
   .pf-root .hphoto .himg{max-width:none}
   .pf-root .hphoto .hframe,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto}
   .pf-root .hphoto .hframe img{height:100%;object-fit:cover;object-position:50% 42%}
@@ -1747,13 +1748,10 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 }
 @media(max-width:339px){
   .pf-root{--mobile-inset:16px}
-  .pf-root .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "intro" "desc" "btns" "stats";text-align:center}
-  .pf-root .hphoto{width:100%;justify-self:center;margin-bottom:16px}
-  .pf-root .hphoto .hframe{width:min(54vw,158px);margin-inline:auto}
-  .pf-root .hframe img,.pf-root .hphoto .hfb{aspect-ratio:1;height:auto;object-fit:cover}
-  .pf-root .htag{margin-bottom:10px}
-  .pf-root .hero h1{font-size:clamp(1.4rem,9vw,1.7rem)}
-  .pf-root .typed{line-height:1.35;min-height:2.7em;margin-bottom:4px}
+  .pf-root .hgrid{column-gap:8px}
+  .pf-root .htag{font-size:.62rem;padding:4px 6px;margin-bottom:10px}
+  .pf-root .hero h1{font-size:clamp(1.1rem,7vw,1.5rem)}
+  .pf-root .typed{font-size:.78rem;line-height:1.35;min-height:2.7em;margin-bottom:4px}
   .pf-root .hero p{font-size:.85rem;line-height:1.55;margin-bottom:0}
   .pf-root .hero .hbtns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .pf-root .hstats{flex-direction:column}

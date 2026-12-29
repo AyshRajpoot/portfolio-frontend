@@ -32,3 +32,16 @@
   .visit-tabs button {font-size:10px}
   .visit-filters {grid-template-columns:1fr}
 }
+
+.visit-pagination {container-type:inline-size}
+@container (max-width:560px) {
+  .visit-pagination button {padding-inline:5px;font-size:12px;min-width:32px}
+  .visit-pagination button span {display:none}
+}
+@container (max-width:400px) {
+  .visit-pagination > span,.visit-pagination button[data-near="false"] {display:none}
+  .visit-pagination button {height:36px;min-width:36px}
+}
+@container (max-width:225px) {
+  .visit-pagination button[data-near]:not([aria-current]) {display:none}
+}

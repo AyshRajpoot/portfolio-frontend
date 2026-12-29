@@ -178,13 +178,13 @@ export function PortfolioSkeleton() {
             </div>
           </section>
         ) : projectsOnly ? <div className="py-14"><ProjectSkeleton /></div> : skillsOnly ? <div className="py-14"><SkillSkeleton /></div> : <>
-        <section aria-label="Loading introduction" className="grid grid-cols-[minmax(0,1fr)_clamp(116px,35vw,200px)] gap-x-4 gap-y-5 py-10 max-[340px]:grid-cols-1 min-[701px]:hidden">
-          <div className="space-y-4 max-[340px]:justify-items-center">
+        <section aria-label="Loading introduction" className="grid grid-cols-[minmax(0,1fr)_min(41vw,240px)] gap-x-3 gap-y-5 py-10 min-[701px]:hidden">
+          <div className="min-w-0 space-y-4">
             <Skeleton className="h-7 w-32 max-w-full rounded-full" />
             <Skeleton className="h-8 w-full rounded-lg" />
             <Skeleton className="h-5 w-4/5 rounded-md" />
           </div>
-          <Skeleton className="aspect-square w-full self-center rounded-xl max-[340px]:order-first max-[340px]:mx-auto max-[340px]:w-[min(54vw,158px)]" />
+          <Skeleton className="aspect-square w-full self-start rounded-xl" />
           <div className="col-span-full grid gap-2">
             <Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-2/3" />
           </div>

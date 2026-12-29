@@ -294,7 +294,7 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
   const base = "inline-flex h-8 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition sm:h-9 sm:px-3 sm:text-sm";
   const idle = "bg-background hover:bg-accent hover:text-accent-foreground";
   return (
-    <nav aria-label="Visitor analytics pagination" className="flex flex-wrap items-center justify-center gap-1.5 px-3 py-4">
+    <nav aria-label="Visitor analytics pagination" className="visit-pagination flex flex-nowrap items-center justify-center gap-1.5 px-3 py-4">
       <button type="button" className={`${base} ${idle} disabled:pointer-events-none disabled:opacity-40`} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">
         <ChevronLeft className="h-4 w-4" /><span className="hidden sm:inline">Previous</span>
       </button>
@@ -305,6 +305,7 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
           key={item}
           type="button"
           onClick={() => onChange(item)}
+          data-near={Math.abs(item - page) <= 1}
           aria-current={item === page ? "page" : undefined}
           className={`${base} min-w-8 sm:min-w-9 ${item === page ? "border-primary bg-primary text-primary-foreground" : idle}`}
         >
