@@ -35,6 +35,7 @@ const regionNames = typeof Intl !== "undefined" && "DisplayNames" in Intl
   : null;
 const countryName = (value: string) => {
   if (!value) return "Unknown";
+  if (/^(pk|pakistan)$/i.test(value)) return "Pakistan";
   if (!regionNames || value.length !== 2) return value;
   try { return regionNames.of(value.toUpperCase()) || value; } catch { return value; }
 };
@@ -129,7 +130,10 @@ export function AnalyticsTab() {
         if (current !== request.current) return;
         setVisits(result.items || []);
         setTotal(result.total || 0);
-        setCountries(result.countries || []);
+        const others = (result.countries as string[] || [])
+          .filter(value => countryName(value) !== "Pakistan")
+          .sort((a, b) => countryName(a).localeCompare(countryName(b), "en"));
+        setCountries(["PK", ...others]);
         setSummary(result.summary || { countries: 0, pages: 0, time: 0 });
       }
     } finally { if (current === request.current) { setLoading(false); setInitial(false); } }
