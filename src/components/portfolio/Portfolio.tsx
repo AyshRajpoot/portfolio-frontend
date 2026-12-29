@@ -433,25 +433,27 @@ function projectSlug(project: Pick<ProjectData, "id" | "title">): string {
   return slug || project.id;
 }
 
-function ProjectHeading({ title }: { title: string }) {
+function ProjectHeading({ title, as: Heading = "h1" }: { title: string; as?: "h1" | "h3" }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const el = heading.current;
     if (!el) return;
+    const label = el.querySelector("span")!;
     const fit = () => {
       el.style.removeProperty("font-size");
-      const width = el.firstElementChild!.getBoundingClientRect().width;
+      const width = label.offsetWidth;
       if (width > el.clientWidth) {
         const size = parseFloat(getComputedStyle(el).fontSize);
-        el.style.fontSize = Math.max(13, size * (el.clientWidth - 2) / width) + "px";
+        el.style.fontSize = Math.max(11, size * (el.clientWidth - 2) / width) + "px";
       }
     };
     const observer = new ResizeObserver(fit);
     observer.observe(el.parentElement!);
+    observer.observe(label);
     document.fonts.ready.then(fit);
     return () => observer.disconnect();
   }, [title]);
-  return <h1 ref={heading}><span>{title.toUpperCase()}</span></h1>;
+  return <Heading ref={heading}><span>{title.toUpperCase()}</span></Heading>;
 }
 
 function ProjectDetail({ project, animate }: { project: ProjectData; animate: boolean }) {
@@ -1066,7 +1068,7 @@ export default function Portfolio({ payload }: { payload: SitePayload }) {
                 <article key={p.id} className="work-entry rv">
                   <header className="work-title">
                     {category && <span>{category}</span>}
-                    <h3>{name.toUpperCase()}</h3>
+                    <ProjectHeading as="h3" title={name} />
                   </header>
                   <div className="work-gallery">
                     <Carousel lightboxOpen={!!lb} images={usableImages(p.images)} icon={p.icon || "fa-solid fa-image"} alt={title}

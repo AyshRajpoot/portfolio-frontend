@@ -36,7 +36,7 @@
 .pf-root .pd-hero h1 span{display:block;width:max-content;margin-inline:auto}
 .pf-root .pd-hero h1{
   transition:none!important;
-  margin:0;font-size:clamp(1.6rem,3.8vw,2.65rem);line-height:1.14;letter-spacing:-.015em;
+  margin:0;font-size:clamp(1.25rem,2.6vw,2rem);line-height:1.14;letter-spacing:-.015em;
   font-weight:var(--heading-weight,700);color:var(--txt);max-width:860px;
   width:100%;white-space:nowrap;overflow-x:auto;overflow-wrap:normal;word-break:normal;
 }
@@ -232,7 +232,7 @@
   .pf-root .pd-back{margin-bottom:18px;font-size:.79rem}
   .pf-root .pd-hero{gap:9px;margin-bottom:24px}
   .pf-root .pd-eyebrow{padding:3px 8px;font-size:.57rem;letter-spacing:.11em}
-  .pf-root .pd-hero h1{font-size:clamp(1.36rem,6.4vw,1.82rem);line-height:1.16}
+  .pf-root .pd-hero h1{font-size:clamp(1.1rem,5vw,1.4rem);line-height:1.16}
   .pf-root .pd-subtitle{font-size:.92rem}
   .pf-root section.pd-card, .pf-root .pd-card{padding:18px 15px;border-radius:16px}
   .pf-root .pd-card-head{gap:11px;margin-bottom:15px;padding-bottom:13px}
@@ -249,7 +249,7 @@
   .pf-root .pd-stack-foot .pd-btn:last-child:nth-child(odd){grid-column:1 / -1}
 }
 @media (max-width:360px){
-  .pf-root .pd-hero h1{font-size:1.3rem}
+  .pf-root .pd-hero h1{font-size:1.1rem}
   .pf-root .pd-stack-foot{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .pf-root .pd-stack-foot .pd-btn{padding:9px 5px;gap:5px;font-size:.69rem;border-radius:10px}
   .pf-root .pd-stack-foot .pd-btn i{font-size:.64rem}

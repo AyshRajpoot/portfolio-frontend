@@ -15,14 +15,18 @@
 }
 .work-entry > * {min-width:0}
 .work-title {grid-area:title;align-self:end}
-.work-title span {
+.work-title > span {
   display:flex;align-items:center;gap:10px;
   font:600 .72rem/1.5 var(--fb);text-transform:uppercase;letter-spacing:.14em;color:var(--accent-text);
 }
-.work-title span::before {content:"";width:24px;height:2px;background:var(--acc)}
+.work-title > span::before {content:"";width:24px;height:2px;background:var(--acc)}
 .pf-root .work-title h3 {
-  margin-top:10px;font:600 clamp(1.9rem,3.1vw,3rem)/1.08 var(--fh);
-  color:var(--txt);letter-spacing:-.035em;text-wrap:balance;
+  margin-top:10px;font:650 clamp(1.15rem,2vw,1.8rem)/1.25 var(--fh);
+  color:var(--txt);letter-spacing:-.02em;white-space:nowrap;overflow-x:auto;transition:none!important;
+}
+.pf-root .work-title h3 span,.pf-root .pd-hero h1 span {display:block;width:max-content;font:inherit;transition:none!important}
+@media(max-width:900px){
+  .work-grid .work-title {padding-bottom:8px}
 }
 .work-info {grid-area:info;align-self:start}
 .work-info p {font:400 1.08rem/1.65 var(--fb);color:color-mix(in srgb,var(--mut) 77%,var(--txt));text-wrap:pretty}
